@@ -1,0 +1,52 @@
+# Unreal Engine generated folders
+Binaries/
+Intermediate/
+DerivedDataCache/
+Saved/
+Build/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+
+# Visual Studio / IDE files
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.xcodeproj
+*.xcworkspace
+
+# Compiled binaries / objects
+*.dll
+*.exe
+*.lib
+*.pdb
+*.obj
+*.o
+*.pch
+*.gch
+*.so
+*.dylib
+*.a
+*.out
+*.app
+
+# Unreal Engine generated content
+*_BuiltData.uasset
+SourceArt/**/*.png
+SourceArt/**/*.tga
+
+# Keep build pak blacklist files
+!Build/*/
+Build/*/**
+!Build/*/PakBlacklist*.txt
+!Build/**/*.ico
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
