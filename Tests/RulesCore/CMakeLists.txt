@@ -12,6 +12,12 @@ set(RULESCORE_PUBLIC "${RULESCORE_ROOT}/Source/RulesCore/Public")
 
 add_library(rulescore STATIC
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Dice.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Attributes.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/ActionEconomy.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Conditions.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Damage.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Encounter.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Log.cpp"
 )
 target_include_directories(rulescore PUBLIC "${RULESCORE_PUBLIC}")
 target_compile_features(rulescore PUBLIC cxx_std_20)
@@ -32,7 +38,15 @@ FetchContent_Declare(Catch2
 )
 FetchContent_MakeAvailable(Catch2)
 
-add_executable(rulescore_tests test_dice.cpp)
+add_executable(rulescore_tests
+	test_dice.cpp
+	test_attributes.cpp
+	test_action_economy.cpp
+	test_conditions.cpp
+	test_damage.cpp
+	test_encounter.cpp
+	test_log.cpp
+)
 target_link_libraries(rulescore_tests PRIVATE rulescore Catch2::Catch2WithMain)
 
 enable_testing()

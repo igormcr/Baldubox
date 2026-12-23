@@ -2,7 +2,7 @@
 
 > Derivado de `plano-rpg-sandbox-mmo.md`. Organiza o passo a passo em ordem de execução,
 > começando pelo Sprint 0 (semanas 1–2 do M0) e seguindo até o beta.
-> Legenda: `[ ]` a fazer · `[x]` concluído.
+> Legenda: `[ ]` a fazer · `[~]` parcial · `[x]` concluído.
 
 **Estado verificado em 22/12/2026**
 
@@ -14,7 +14,8 @@
 | Spec do M0 | `docs/m0-spec.md` v1.0 — números fechados; decisões D-01…D-12 registradas em 22/12/2026 |
 | Repositório | git inicializado; commit `8df3d1c` (docs, config e Git/LFS) |
 | Toolchain | VS 2026 Community + MSVC 14.52.37025 + Windows SDK 10.0.26100 + UBT (14.51 foi banido pelo UBT; VS atualizado em 22/12) |
-| CMake | 4.5.2 instalado em `C:\Program Files\CMake\bin` (22/12/2026) — pré-requisito da §2.4 |
+| CMake | 4.5.2 instalado em `C:\Program Files\CMake\bin` (22/12/2026) |
+| RulesCore | módulo UBT + lib CMake; 7 módulos, 48 testes verdes (23/12/2026) |
 
 ---
 
@@ -81,15 +82,15 @@ Preencher os números que o `RulesCore` vai testar:
       → `Result: Succeeded`, `Binaries/Win64/UnrealEditor-Baldubox.dll` gerado. O `-NoHotReloadFromIDE`
       foi necessário porque o editor já estava aberto com Live Coding ativo.
 
-**Aceite:** build do editor sem erros em 22/12/2026. Resta reiniciar o editor para confirmar o módulo
-carregado no log. O aviso "MSVC 14.52 não é uma versão preferida" é esperado: o 14.51 original está
+**Aceite:** build do editor sem erros em 22/12/2026; módulo carregado no log confirmado na §2.6.
+O aviso "MSVC 14.52 não é uma versão preferida" é esperado: o 14.51 original está
 banido pelo UBT 5.9 e o VS foi atualizado para o 14.52 (fora da lista de banidos).
 
 ### 2.4 Instalar CMake e criar o `RulesCore` standalone
 
 - [x] Instalar CMake (`winget install --id Kitware.CMake -e`) e confirmar `cmake --version` → 4.5.2 em
       `C:\Program Files\CMake\bin` (já no PATH de máquina; terminais abertos antes da instalação precisam ser reiniciados).
-- [ ] Estrutura:
+- [x] Estrutura:
 
 ```
 Source/RulesCore/                 # módulo UBT (fonte única dos .h/.cpp puros)
@@ -103,48 +104,65 @@ Tests/RulesCore/
   third_party/ ou FetchContent    # Catch2 v3 (FetchContent baixa na 1ª configuração)
 ```
 
-- [ ] `CMakeLists.txt`: compilar `Source/RulesCore/Private/RulesCore/*.cpp` + `Tests/RulesCore/test_*.cpp`
-      (excluindo `RulesCoreModule.cpp`), `include dir = Source/RulesCore/Public`, ligar Catch2 e registrar no CTest.
-- [ ] Criar `rulescore_api.h` com fallback de exportação:
+- [x] `CMakeLists.txt`: compilar `Source/RulesCore/Private/RulesCore/*.cpp` + `Tests/RulesCore/test_*.cpp`
+      (excluindo `RulesCoreModule.cpp`), `include dir = Source/RulesCore/Public`, ligar Catch2 v3.9.1 via
+      `FetchContent` (baixado na 1ª configuração) e registrar no CTest via `catch_discover_tests`.
+- [x] Criar `rulescore_api.h` com fallback de exportação:
       `#ifndef RULESCORE_API` → `#define RULESCORE_API` (UBT define `RULESCORE_API` nas compilações UE;
       o CMake usa o fallback vazio). Anotar funções/classes públicas com `RULESCORE_API` para linkar entre módulos DLL no editor.
-- [ ] Criar `Source/RulesCore/RulesCore.Build.cs` e `RulesCoreModule.cpp` (`IMPLEMENT_MODULE(FDefaultModuleImpl, RulesCore)`).
-- [ ] Adicionar `"RulesCore"` como dependência do módulo `Baldubox`.
-- [ ] Confirmar que `RulesCoreModule.cpp` é o **único** arquivo de `Source/RulesCore/` que inclui headers da UE.
+- [x] Criar `Source/RulesCore/RulesCore.Build.cs` e `RulesCoreModule.cpp` (`IMPLEMENT_MODULE(FDefaultModuleImpl, RulesCore)`).
+- [x] Adicionar `"RulesCore"` como dependência do módulo `Baldubox`.
+- [x] Confirmar que `RulesCoreModule.cpp` é o **único** arquivo de `Source/RulesCore/` que inclui headers da UE
+      (grep: apenas `"Modules/ModuleManager.h"` nele).
 
-**Aceite:** `cmake -S Tests/RulesCore -B build-rulescore && cmake --build build-rulescore && ctest --test-dir build-rulescore` passa sem UE.
+**Aceite:** `cmake -S Tests/RulesCore -B build-rulescore && cmake --build build-rulescore --config Release && ctest --test-dir build-rulescore -C Release`
+passa sem UE: **6/6 testes verdes** (23/12/2026) com `test_dice.cpp` (DICE-01…05, DICE-10 e os vetores da §2).
+O editor também recompila com `UnrealEditor-RulesCore.dll` + `UnrealEditor-Baldubox.dll` (`Result: Succeeded`).
+
+Nota: os títulos dos casos de teste são ASCII — acentos quebravam a descoberta de nomes do CTest com o
+`catch_discover_tests` (encoding CMake ↔ Catch2).
 
 ### 2.5 Implementar `RulesCore` (nesta ordem, cada item com testes)
 
-- [ ] **`Dice`** — RNG determinístico com seed explícita (ex.: splitmix64/xoshiro), `d20`, `XdY+mod`,
-      vantagem/desvantagem, crítico (20 natural), falha automática (1 natural), `RollRecord` (seed, expressão, dados, modificador, total).
-- [ ] **`Attributes`** — 6 atributos, modificador `floor((valor-10)/2)`, bônus de proficiência por nível,
-      salvaguardas, perícias relevantes.
-- [ ] **`ActionEconomy`** — ação, ação bônus, reação, movimento (em tiles); consumir/consultar/repousar no início do turno;
-      suporte a ataques múltiplos (Ataque Extra/Action Surge); nunca permitir gasto sem recurso.
-- [ ] **`Conditions`** — caído, preso, atordoado, concentração; efeitos derivados (ex.: preso = velocidade 0;
-      atordoado perde ações; teste de concentração DC `max(10, dano/2)`); duração em turnos.
-- [ ] **`Damage`** — tipos de dano, resistência (metade, arredonda para baixo), vulnerabilidade (dobro), imunidade,
-      aplicação em HP, 0 HP → caído + 3 death saves, condição "Ferido".
-- [ ] **`Encounter`** — `orçamento(k) = base_solo × k^0.9` (inteiros, arredondamento documentado),
-      teto de 24 unidades / 6 jogadores, congelamento na abertura, ordem das alavancas.
-- [ ] **`Log`** — log append-only e determinístico, exportável em texto/JSON lines a partir dos `RollRecord`.
-- [ ] Regra permanente: nenhum `#include` de UE, nenhum `float`, nenhuma decisão no cliente.
+- [x] **`Dice`** — RNG determinístico com seed explícita (SplitMix64), `d20`, `XdY+mod`, vantagem/desvantagem,
+      crítico (20 natural), falha automática (1 natural), death save (DICE-09) e `RollRecord` com expressão,
+      dados, `kept`, modificador, total e `outcome`. Testes: `test_dice.cpp` (11 casos).
+- [x] **`Attributes`** — 6 atributos, modificador `floor((valor-10)/2)`, bônus de proficiência por nível,
+      salvaguardas, perícias, percepção passiva, iniciativa, desempate e teste contestado. Testes: `test_attributes.cpp` (7 casos).
+- [x] **`ActionEconomy`** — ação, ação bônus, reação e movimento; reset no início de turno; Correr/Desengajar;
+      levantar (metade do deslocamento); Action Surge 1×/descanso curto; gasto sem recurso nunca muta estado.
+      Testes: `test_action_economy.cpp` (9 casos).
+- [x] **`Conditions`** — caído, preso, atordoado, concentração, Downed, Ferido e Queimando; efeitos derivados;
+      duração em turnos, rodadas ou ms injetados; progresso de death saves. Testes: `test_conditions.cpp` (6 casos).
+- [x] **`Damage`** — 4 tipos do M0, imunidade → resistência (`floor/2`) → vulnerabilidade (`×2`), cura com teto,
+      0 HP sem negativo, Ferido (metade do HP máximo), queda DMG-10/11 com todos os vetores, Downed = +1/+2 falhas.
+      Testes: `test_damage.cpp` (6 casos).
+- [x] **`Encounter`** — tabelas fechadas de `base_solo`/`M(k)`/`orçamento`, tetos 6 jogadores e 24 unidades,
+      congelamento na abertura, reforços, custos de lacaios/veterano/HP; produto em `int64` para evitar overflow.
+      Testes: `test_encounter.cpp` (6 casos).
+- [x] **`Log`** — JSON Lines com 22 chaves em ordem fixa, saída determinística e texto legível.
+      Testes: `test_log.cpp` (3 casos).
+- [x] Regra permanente: nenhum `#include` de UE, nenhum `float`, nenhuma decisão no cliente.
 
-**Aceite:** todos os testes verdes via `ctest`; revisão por `grep` confirma zero referências a UE no código puro.
+**Aceite:** 48/48 testes verdes via `ctest` e editor recompilado (`Result: Succeeded`) com os sete módulos puros;
+`grep` confirma que só `RulesCoreModule.cpp` inclui headers da UE. A ponte/efeito de fumaça da §2.6
+foi validada no log do editor (`Baldubox.log`), encerrando o Sprint 0.
 
 ### 2.6 Ponte UE ↔ RulesCore e scripts
 
-- [ ] Criar scripts em `Tools/`:
+- [x] Criar scripts em `Tools/`:
   - `Tests-RulesCore.ps1` (configure + build + ctest);
   - `Build-Editor.ps1` (chama `Build.bat BalduboxEditor Win64 Development ...`).
-- [ ] No módulo `Baldubox`, criar um teste de fumaça: em `StartupModule`, rolar um d20 com seed fixa
+- [x] No módulo `Baldubox`, criar um teste de fumaça: em `StartupModule`, rolar um d20 com seed fixa
       via `RulesCore` e logar com `UE_LOG(LogTemp, Display, ...)`; imprimir também o `RollRecord`.
-- [ ] Compilar, abrir o editor e conferir a linha no log (`Saved/Logs/Baldubox.log`).
-- [ ] Commit do Sprint 0.
+      Isolado por `WITH_BALDUBOX_SMOKE_TEST` (desligado por padrão) para não poluir o log do jogo.
+- [x] Compilar, abrir o editor e conferir a linha no log (`Saved/Logs/Baldubox.log`):
+      `[Baldubox/RulesCore smoke] seed=0xE220A8397B1DCDAF expr=1d20+5 dice=16 kept=16 mod=5 total=21`.
+- [x] Commit do Sprint 0.
 
-**Aceite do Sprint 0:** suíte do `RulesCore` verde sem UE; editor compila e abre; rolagem de teste
-aparece no log com seed; primeiro commit com LFS. **Remover ou isolar o log de fumaça depois.**
+**Aceite do Sprint 0:** suíte do `RulesCore` verde sem UE (48/48); editor compila e abre; rolagem de teste
+aparece no log com seed; commit com LFS concluído. O log de fumaça ficou **isolado** por macro,
+não removido — reativável com `PublicDefinitions.Add("WITH_BALDUBOX_SMOKE_TEST=1")` no módulo `Baldubox`.
 
 ---
 
@@ -266,5 +284,5 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 1. `git init` + `.gitignore` + LFS + commit inicial.
 2. Criar `docs/m0-spec.md` (pelo menos arena, Guerreiro, Ranger e inimigos). — **feito** (v1.0)
 3. Criar módulos `Baldubox` e converter o `.uproject` para C++; compilar o editor. — **feito** (§2.3; reiniciar o editor para confirmar o módulo carregado)
-4. Instalar CMake; criar `Tests/RulesCore/` + CMake + Catch2; fazer o primeiro teste de `Dice` passar. — CMake instalado (4.5.2); falta criar `Tests/RulesCore/`
-5. Implementar `Dice` → `Attributes` → `ActionEconomy` e fechar o Sprint 0.
+4. Instalar CMake; criar `Tests/RulesCore/` + CMake + Catch2; fazer o primeiro teste de `Dice` passar. — **feito** (CTest 6/6; §2.4)
+5. Implementar `Dice` → `Attributes` → `ActionEconomy` e fechar o Sprint 0. — **feito** (7 módulos, 48 testes verdes; smoke UE ↔ RulesCore no log; §2.6 concluída).

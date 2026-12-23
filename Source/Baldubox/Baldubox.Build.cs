@@ -8,6 +8,9 @@ public class Baldubox : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
+		// O smoke da ponte UE <-> RulesCore é opcional (§2.6). Ative com
+		// PublicDefinitions.Add("WITH_BALDUBOX_SMOKE_TEST=1") numa build de verificação.
+
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
 			"Core",

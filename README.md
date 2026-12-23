@@ -17,12 +17,14 @@ Projeto de um **RPG tático sandbox em mundo aberto (MMO)** feito em **Unreal En
 | `Config/` | Configurações do projeto (Engine, Game, Input, Editor). |
 | `Content/` | Assets do jogo: `Content/Baldubox/` (produção) e `Content/Developers/` (rascunhos). |
 | `SourceArt/` | Arquivos-fonte de arte (Blender, PSD, texturas, exports FBX, áudio bruto) via Git LFS. |
-| `Source/` | Módulo C++ primário `Baldubox` e targets de jogo/editor. |
+| `Source/` | Módulos C++ `Baldubox` (jogo, depende de `RulesCore`) e `RulesCore` (regras puras) + targets. |
+| `Tests/RulesCore/` | Testes Catch2 do `RulesCore`, compilados por CMake sem a UE. |
+| `Tools/` | Scripts de apoio: `Tests-RulesCore.ps1` (configure + build + ctest) e `Build-Editor.ps1` (build do editor). |
 | `docs/` | Spec numérica do M0, regras, direção de arte e créditos de assets. |
 | `plano-rpg-sandbox-mmo.md` | Plano geral do jogo. |
 | `roadmap-implementacao.md` | Roadmap de implementação. |
 
-Pastas geradas pelo Unreal (`Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/`, `Build/`) não são versionadas.
+Pastas geradas pelo Unreal (`Binaries/`, `Intermediate/`, `Saved/`, `DerivedDataCache/`, `Build/`) e o build standalone do `RulesCore` (`build-rulescore/`) não são versionadas.
 
 ## Git LFS
 

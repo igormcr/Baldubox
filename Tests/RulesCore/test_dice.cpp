@@ -3,12 +3,16 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cstdint>
+#include <cstring>
 
 using namespace rulescore;
 
 namespace
 {
 constexpr std::uint64_t MasterSeed = 0;
+constexpr std::uint64_t Natural20Seed = 0x657EECDD3CB13D09ULL; // r = 11
+constexpr std::uint64_t Natural1Seed = 0x6E789E6AA1B965F4ULL;  // r = 2
+constexpr std::uint64_t LowRollSeed = 0x1B39896A51A8749BULL;   // r = 5, d20 = 5
 }
 
 TEST_CASE("DICE-01/DICE-03: roll_seed(r) = mix(master + r*G)", "[dice]")
@@ -66,21 +70,24 @@ TEST_CASE("DICE-05: advantage keeps max, disadvantage keeps min", "[dice]")
 	REQUIRE(Advantage.DieCount == 2);
 	REQUIRE(Advantage.Dice[0] == 16);
 	REQUIRE(Advantage.Dice[1] == 15);
-	REQUIRE(Advantage.Kept == 16);
+	REQUIRE(Advantage.KeptCount == 1);
+	REQUIRE(Advantage.Kept[0] == 16);
 	REQUIRE(Advantage.Total == 16);
 
 	const FRollRecord Disadvantage = Roll(Seed, 1, 20, 0, EAdvantage::Disadvantage);
-	REQUIRE(Disadvantage.Kept == 15);
+	REQUIRE(Disadvantage.DieCount == 2);
+	REQUIRE(Disadvantage.Kept[0] == 15);
 	REQUIRE(Disadvantage.Total == 15);
 
 	// Vantagem e desvantagem cancelam: um dado só.
 	const FRollRecord Plain = Roll(Seed, 1, 20, 0, EAdvantage::None);
 	REQUIRE(Plain.DieCount == 1);
 	REQUIRE(Plain.Dice[0] == 16);
-	REQUIRE(Plain.Kept == 16);
+	REQUIRE(Plain.Kept[0] == 16);
+	REQUIRE(Plain.KeptCount == 1);
 }
 
-TEST_CASE("DICE-04: dN nunca sai do intervalo [1, N]", "[dice]")
+TEST_CASE("DICE-04: dN stays within [1, N]", "[dice]")
 {
 	FDiceStream Stream(RollSeed(MasterSeed, 7));
 	for (std::int32_t I = 0; I < 1000; ++I)
@@ -89,4 +96,58 @@ TEST_CASE("DICE-04: dN nunca sai do intervalo [1, N]", "[dice]")
 		REQUIRE(Value >= 1);
 		REQUIRE(Value <= 20);
 	}
+}
+
+TEST_CASE("DICE-06: natural 20 on kept die is a critical hit", "[dice]")
+{
+	const FRollRecord Attack = RollAttack(Natural20Seed, 0, 15, EAdvantage::None);
+	REQUIRE(Attack.Kept[0] == 20);
+	REQUIRE(Attack.Outcome == ERollOutcome::CritHit);
+}
+
+TEST_CASE("DICE-07: natural 1 is an automatic miss even when total beats AC", "[dice]")
+{
+	const FRollRecord Attack = RollAttack(Natural1Seed, 5, 5, EAdvantage::None);
+	REQUIRE(Attack.Kept[0] == 1);
+	REQUIRE(Attack.Total == 6);
+	REQUIRE(Attack.Total >= 5);
+	REQUIRE(Attack.Outcome == ERollOutcome::AutoMiss);
+}
+
+TEST_CASE("DICE-08: checks have no automatic success or failure", "[dice]")
+{
+	// 1 natural +10 still succeeds against DC 5.
+	const FRollRecord Low = RollCheck(Natural1Seed, 10, 5, EAdvantage::None);
+	REQUIRE(Low.Outcome == ERollOutcome::Success);
+
+	// 20 natural -25 still fails against DC 30.
+	const FRollRecord High = RollCheck(Natural20Seed, -25, 30, EAdvantage::None);
+	REQUIRE(High.Outcome == ERollOutcome::Failure);
+}
+
+TEST_CASE("DICE-09: death save thresholds", "[dice]")
+{
+	REQUIRE(RollDeathSave(Natural1Seed).Outcome == ERollOutcome::Failure);
+	REQUIRE(RollDeathSave(Natural20Seed).Outcome == ERollOutcome::Success);
+	REQUIRE(RollDeathSave(RollSeed(MasterSeed, 1)).Outcome == ERollOutcome::Success); // 16 >= 10
+	REQUIRE(RollDeathSave(LowRollSeed).Outcome == ERollOutcome::Failure);              // 5 <= 9
+	REQUIRE(RollDeathSave(LowRollSeed).Modifier == 0);
+}
+
+TEST_CASE("DICE-10: RollRecord carries expression and all dice", "[dice]")
+{
+	const FRollRecord Damage = Roll(RollSeed(MasterSeed, 1), 2, 6, 3, EAdvantage::None);
+	REQUIRE(std::strcmp(Damage.Expression, "2d6+3") == 0);
+	REQUIRE(Damage.DieCount == 2);
+	REQUIRE(Damage.KeptCount == 2);
+	// Fluxo novo: 2d6 = 4,3 (o 6,1 da spec vem depois de 2d8 no fluxo misto).
+	REQUIRE(Damage.Dice[0] == 4);
+	REQUIRE(Damage.Dice[1] == 3);
+	REQUIRE(Damage.Kept[0] == 4);
+	REQUIRE(Damage.Kept[1] == 3);
+	REQUIRE(Damage.Total == 10);
+
+	const FRollRecord Negative = Roll(RollSeed(MasterSeed, 1), 1, 20, -1, EAdvantage::None);
+	REQUIRE(std::strcmp(Negative.Expression, "1d20-1") == 0);
+	REQUIRE(Negative.Total == 15);
 }
