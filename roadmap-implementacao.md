@@ -9,11 +9,12 @@
 | Item | Situação |
 |---|---|
 | Engine | UE 5.9.0 instalado em `A:\Epic UE 5\UE_5.9` (registrado no registro como `5.9`) |
-| Projeto | `Baldubox.uproject` Blueprint-only, sem `Source/`, sem módulos C++ |
+| Projeto | `Baldubox.uproject` com módulo C++ `Baldubox` (`Source/` criado na §2.3) |
 | Conteúdo | `Content/` vazio (só `Developers/IgorMarinho/Collections`) |
-| Repositório | Não é git |
-| Toolchain | VS 2026 Community + MSVC 14.51 + Windows SDK 10.0.26100 + UBT |
-| Faltando | CMake (necessário para os testes do `RulesCore`) |
+| Spec do M0 | `docs/m0-spec.md` v1.0 — números fechados; decisões D-01…D-12 registradas em 22/12/2026 |
+| Repositório | git inicializado; commit `8df3d1c` (docs, config e Git/LFS) |
+| Toolchain | VS 2026 Community + MSVC 14.52.37025 + Windows SDK 10.0.26100 + UBT (14.51 foi banido pelo UBT; VS atualizado em 22/12) |
+| CMake | 4.5.2 instalado em `C:\Program Files\CMake\bin` (22/12/2026) — pré-requisito da §2.4 |
 
 ---
 
@@ -26,7 +27,7 @@
       preferir runtime próprio simples (componentes/UObject) e adiar GAS para o M1.
 - [ ] **Roster do M0:** Guerreiro + Ranger (com pet Lobo). Mago e Clérigo ficam para o M1.
 - [ ] **Engine:** manter UE 5.9 (o plano pede 5.4+; tutoriais antigos podem ter APIs diferentes).
-- [ ] **Fonte de verdade das regras:** `docs/m0-spec.md` (números fechados) antes dos testes.
+- [x] **Fonte de verdade das regras:** `docs/m0-spec.md` (números fechados, v1.0) antes dos testes.
 - [ ] **git + Git LFS** desde o primeiro commit (assets binários da UE).
 
 ---
@@ -47,40 +48,47 @@ engine consome `RulesCore` num teste de fumaça. Nada de gameplay ainda.
       `Config/` e `.gitignore`/`.gitattributes`.
 - [ ] (Opcional) Criar repo remoto privado e fazer `git push`.
 
-### 2.2 Spec do M0 (`docs/m0-spec.md`)
+### 2.2 Spec do M0 (`docs/m0-spec.md`) — concluída (v1.0, 22/12/2026)
 
 Preencher os números que o `RulesCore` vai testar:
 
-- [ ] Arena do M0: dimensões em tiles, obstáculos, níveis de altura, cobertura e superfícies.
-- [ ] Convenções: `1 tile = 1,5 m = 150 uu = 5 ft`; movimento base 6 tiles (9 m); 8 direções.
-- [ ] Guerreiro nível 1–2: Second Wind, Estilo de Luta, Action Surge, Empurrar, Derrubar, Riposte.
-- [ ] Ranger nível 1–2: Marca do Caçador, Tiro Certeiro, pet Lobo (HP, CA, iniciativa, comandos).
-- [ ] Inimigos do M0: 1 inimigo comum (ex.: goblin) + 1 chefe/elite, com CR, HP, CA, ataques.
-- [ ] Tabela de orçamento de XP (`base_solo`) por nível de personagem (SRD 5.1).
-- [ ] Regras de timeout (40 s/60 s, 2 turnos perdidos = Esquivar), janela de reação (5 s).
-- [ ] Formato do log de rolagens (campos e ordem).
+- [x] Arena do M0: dimensões em tiles, obstáculos, níveis de altura, cobertura e superfícies. (§7: 24×16, mapa com níveis 0/1,5/3,0 m, muretas/pilares/muros, água/gelo/graxa/fogo)
+- [x] Convenções: `1 tile = 1,5 m = 150 uu = 5 ft`; movimento base 6 tiles (9 m); 8 direções. (§1 CONV-01…11)
+- [x] Guerreiro nível 1–2: Second Wind, Estilo de Luta, Action Surge, Empurrar, Derrubar, Riposte. (§8.1 CHR-F; manobras no nível 2 = D-01/D-04)
+- [x] Ranger nível 1–2: Marca do Caçador, Tiro Certeiro, pet Lobo (HP, CA, iniciativa, comandos). (§8.2–8.3 CHR-R/CHR-W)
+- [x] Inimigos do M0: 1 inimigo comum (ex.: goblin) + 1 chefe/elite, com CR, HP, CA, ataques. (§9: Goblin, Hobgoblin elite, Bugbear chefe)
+- [x] Tabela de orçamento de XP (`base_solo`) por nível de personagem (SRD 5.1). (§10 ENC-01…11; atenção: a tabela de dificuldade **não** está no SRD 5.1 — é regra do projeto, D-05)
+- [x] Regras de timeout (40 s/60 s, 2 turnos perdidos = Esquivar), janela de reação (5 s). (§11 TIME-01…09)
+- [x] Formato do log de rolagens (campos e ordem). (§12 LOG; JSON Lines, 22 campos em ordem fixa)
 
-### 2.3 Converter o projeto para C++
+### 2.3 Converter o projeto para C++ — concluída (22/12/2026)
 
-- [ ] Criar `Source/Baldubox.Target.cs` (`Type = Game`, `ExtraModuleNames = { "Baldubox" }`).
-- [ ] Criar `Source/BalduboxEditor.Target.cs` (`Type = Editor`, `ExtraModuleNames = { "Baldubox" }`).
-- [ ] Criar módulo primário:
+- [x] Criar `Source/Baldubox.Target.cs` (`Type = Game`, `ExtraModuleNames = { "Baldubox" }`).
+- [x] Criar `Source/BalduboxEditor.Target.cs` (`Type = Editor`, `ExtraModuleNames = { "Baldubox" }`).
+      Ambos usam `BuildSettingsVersion.V8` e `IncludeOrderVersion.Unreal5_9`: com V5 a geração de
+      project files falha porque os defaults de warning divergem do alvo base `UnrealEditor` no 5.9.
+- [x] Criar módulo primário:
   - `Source/Baldubox/Baldubox.Build.cs` (dependências: `Core`, `CoreUObject`, `Engine`, `InputCore`, depois `RulesCore`);
   - `Source/Baldubox/Private/BalduboxModule.cpp` com `IMPLEMENT_PRIMARY_GAME_MODULE`;
   - `Source/Baldubox/Public/Baldubox.h`.
-- [ ] Adicionar no `Baldubox.uproject` o bloco `Modules` com `{ "Name": "Baldubox", "Type": "Runtime", "LoadingPhase": "Default" }`.
-- [ ] Não habilitar plugins ainda (GAS, EnhancedInput, CommonUI entram só quando usados).
-- [ ] Gerar arquivos de projeto Visual Studio:
-      `UnrealBuildTool.exe -projectfiles -project="A:\Projetos UE5\Baldubox\Baldubox.uproject" -game -rocket -progress`
-      (ou botão direito no `.uproject` → *Generate Visual Studio project files*).
-- [ ] Compilar e abrir o editor:
-      `Build.bat BalduboxEditor Win64 Development -Project="A:\Projetos UE5\Baldubox\Baldubox.uproject" -WaitMutex`.
+- [x] Adicionar no `Baldubox.uproject` o bloco `Modules` com `{ "Name": "Baldubox", "Type": "Runtime", "LoadingPhase": "Default" }`.
+- [x] Não habilitar plugins ainda (GAS, EnhancedInput, CommonUI entram só quando usados).
+- [x] Gerar arquivos de projeto Visual Studio:
+      `Build.bat -ProjectFiles -Project="A:\Projetos UE5\Baldubox\Baldubox.uproject" -Game -Rocket -Progress`
+      (gera `Baldubox.sln`/`.slnx` e `.vsconfig`; os `.sln*`/`.slnx` ficam fora do git).
+- [x] Compilar o editor:
+      `Build.bat BalduboxEditor Win64 Development -Project="A:\Projetos UE5\Baldubox\Baldubox.uproject" -WaitMutex -NoHotReloadFromIDE`
+      → `Result: Succeeded`, `Binaries/Win64/UnrealEditor-Baldubox.dll` gerado. O `-NoHotReloadFromIDE`
+      foi necessário porque o editor já estava aberto com Live Coding ativo.
 
-**Aceite:** editor abre com o módulo C++ carregado e sem erros de build.
+**Aceite:** build do editor sem erros em 22/12/2026. Resta reiniciar o editor para confirmar o módulo
+carregado no log. O aviso "MSVC 14.52 não é uma versão preferida" é esperado: o 14.51 original está
+banido pelo UBT 5.9 e o VS foi atualizado para o 14.52 (fora da lista de banidos).
 
 ### 2.4 Instalar CMake e criar o `RulesCore` standalone
 
-- [ ] Instalar CMake (`winget install --id Kitware.CMake -e` ou site oficial) e confirmar `cmake --version`.
+- [x] Instalar CMake (`winget install --id Kitware.CMake -e`) e confirmar `cmake --version` → 4.5.2 em
+      `C:\Program Files\CMake\bin` (já no PATH de máquina; terminais abertos antes da instalação precisam ser reiniciados).
 - [ ] Estrutura:
 
 ```
@@ -256,7 +264,7 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 ## 6. Primeiro dia — ordem prática
 
 1. `git init` + `.gitignore` + LFS + commit inicial.
-2. Criar `docs/m0-spec.md` (pelo menos arena, Guerreiro, Ranger e inimigos).
-3. Criar módulos `Baldubox` e converter o `.uproject` para C++; compilar o editor.
-4. Instalar CMake; criar `Tests/RulesCore/` + CMake + Catch2; fazer o primeiro teste de `Dice` passar.
+2. Criar `docs/m0-spec.md` (pelo menos arena, Guerreiro, Ranger e inimigos). — **feito** (v1.0)
+3. Criar módulos `Baldubox` e converter o `.uproject` para C++; compilar o editor. — **feito** (§2.3; reiniciar o editor para confirmar o módulo carregado)
+4. Instalar CMake; criar `Tests/RulesCore/` + CMake + Catch2; fazer o primeiro teste de `Dice` passar. — CMake instalado (4.5.2); falta criar `Tests/RulesCore/`
 5. Implementar `Dice` → `Attributes` → `ActionEconomy` e fechar o Sprint 0.
