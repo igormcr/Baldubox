@@ -6,6 +6,8 @@ Projeto de um **RPG tático sandbox em mundo aberto (MMO)** feito em **Unreal En
 
 - [Plano do projeto](plano-rpg-sandbox-mmo.md) — visão geral, pilares, sistemas e arquitetura.
 - [Roadmap de implementação](roadmap-implementacao.md) — etapas e marcos de desenvolvimento.
+- [Direção de arte](docs/direcao-arte.md) — bíblia de arte, paleta, escala, nomenclatura e checklist de assets do M0.
+- [Créditos e licenças de assets](docs/asset-credits.md) — registro de assets externos e atribuições obrigatórias.
 
 ## Estrutura do repositório
 
@@ -13,7 +15,10 @@ Projeto de um **RPG tático sandbox em mundo aberto (MMO)** feito em **Unreal En
 | --- | --- |
 | `Baldubox.uproject` | Arquivo de projeto do Unreal Engine 5.9. |
 | `Config/` | Configurações do projeto (Engine, Game, Input, Editor). |
-| `Content/` | Assets do jogo (mapas, blueprints, etc.). |
+| `Content/` | Assets do jogo: `Content/Baldubox/` (produção) e `Content/Developers/` (rascunhos). |
+| `SourceArt/` | Arquivos-fonte de arte (Blender, PSD, texturas, exports FBX, áudio bruto) via Git LFS. |
+| `Source/` | Módulo C++ primário `Baldubox` e targets de jogo/editor. |
+| `docs/` | Spec numérica do M0, regras, direção de arte e créditos de assets. |
 | `plano-rpg-sandbox-mmo.md` | Plano geral do jogo. |
 | `roadmap-implementacao.md` | Roadmap de implementação. |
 

@@ -41,8 +41,10 @@ Plugins/*/Intermediate/
 
 # Unreal Engine generated content
 *_BuiltData.uasset
-SourceArt/**/*.png
-SourceArt/**/*.tga
+
+# SourceArt/ is versioned via Git LFS (see .gitattributes); .obj exceptions
+# keep Blender exports from being swallowed by the compiled-object ignore above.
+!SourceArt/**/*.obj
 
 # Keep build pak blacklist files
 !Build/*/
