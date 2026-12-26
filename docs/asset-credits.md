@@ -20,7 +20,8 @@
 
 | Data | Asset / arquivo | Tipo | Autor / Origem (URL) | Licença | Usado em | Observações |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| 23/12/2026 | `SKM_Manny_Simple`, `MM_Idle`, `MM_Walk_InPlace`, `MM_Run_Fwd`, `MI_Manny_01/02` (plugin `MoverExamples` da engine UE 5.9, referenciados por caminho `/MoverExamples/...` em `BalduboxGridCharacter.cpp`) | Skeletal mesh + animações + materiais | Epic Games — conteúdo que acompanha a engine (não copiado para `Content/`) | Epic Content License (uso dentro de projetos UE; proibido redistribuir isolado) | Corpo animado do personagem de debug | Não está versionado no repo: vem da instalação da engine. Trocar por asset próprio/Mixamo no M1 |
+| 23/12/2026 | `SourceArt/Textures/City/T_City_*` (11 conjuntos D/N/ORM) e `SourceArt/Textures/Characters/T_Char_*` (4 conjuntos D/N/ORM) | Texturas PBR | Produção interna — `Tools/Textures/gen_textures.py` | Própria do projeto | Cidade (ARENA-02) e bases de personagem | Procedurais, geradas por script; sem third-party |
 
 ## Atribuições obrigatórias no jogo
 

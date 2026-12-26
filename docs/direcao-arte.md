@@ -81,6 +81,7 @@ Regra de proporção na cena: **~80% tons terrosos/dessaturados, ~15% luz quente
 | Escala world | **1 m = 100 uu** |
 | Tile do grid | **1,5 m = 150 uu** (quadrado) |
 | Alturas da arena | nível 0 = 0 uu · nível 1 = 150 uu · nível 2 = 900 uu |
+| Alturas visuais da cidade (ARENA-02) | casas térreas 260–290 uu (sobrados ocasionais 530–560 uu) · cama 55 uu · mesa 78 uu · cadeira 88 uu · mureta 90 uu · muralha 380 uu · torres 640 uu (cantos 720 uu) · árvores 600–760 uu · torre de menagem 900 uu (nível 2 da regra). Só apresentação — as regras de altura continuam em dm (GRID-07/08/12) |
 | Altura dos personagens | Guerreiro ~185 cm · Ranger ~175 cm · Lobo ~85 cm (cernelha) · Goblin ~110 cm · Hobgoblin ~180 cm · Bugbear ~220 cm |
 | Pivô | base central no chão (Z = 0) de todo prop/personagem |
 | Frente | personagens olham para **+X** no Unreal (exportar do Blender com `-Y Forward`, `Z Up`) |
@@ -179,6 +180,8 @@ Construir como **kit modular de 150 uu + trim sheet**, não como peças únicas:
 | Mureta baixa (`=`) | meia cobertura | altura ~90 cm, pedra |
 | Pilar (`P`) | 3/4 cobertura | coluna ~2,5 m, base e capitel |
 | Muro (`#`) | cobertura total + LoS | pedra ~2,8 m, ameias simples; usar nas bordas |
+| Piso de madeira (`w`) / porta (`d`) | interior de casa | tábuas quentes ~1,5 m/tile; porta como vão de parede |
+| Cama (`b`, 2×1) / mesa (`t`, 2×1) / cadeira (`c`, 1 tile) | mobília (meia cobertura) | volumes simples: colchão 55 cm, tampo de mesa 78 cm, encosto de cadeira 88 cm |
 | Braseiro (`*`) | fogo/fonte de Dip | tigela de ferro + carvão + chama (NS) |
 | Água (`~`) | superfície | shader/plano animado raso, água escura |
 | Gelo (`i`) | superfície | placas translúcidas azul-claro |
@@ -187,8 +190,10 @@ Construir como **kit modular de 150 uu + trim sheet**, não como peças únicas:
 
 Regras:
 
+- **Texturas procedurais (já geradas)**: `Tools/Textures/gen_textures.py` produz os conjuntos PBR tileáveis (`_D`, `_N` DirectX, `_ORM`) em `SourceArt/Textures/City/` (rua, praça, muralha, torre, telhado, floresta, madeira, água, gelo, graxa, brasas) e as bases de personagem em `SourceArt/Textures/Characters/` (pele, linho, couro, cota de malha). `Tools/Textures/render_city_map.py` renderiza o mapa da cidade (ARENA-02) texturizado em `SourceArt/Reference/city_map_textured.png`; ver `Tools/Textures/README.md`.
 - **Superfícies de gameplay** (`*`, `~`, `i`, `o`) precisam ser reconhecíveis de cima, na câmera isométrica, e distintas entre si inclusive em daltonismo (forma + valor, não só cor).
-- **Coberturas** (`=`, `P`, `#`) têm alturas diferentes: meia, 3/4 e total — silhueta consistente.
+- **Coberturas** (`=`, `b`, `t`, `c`, `P`, `#`) têm alturas diferentes: meia (mureta ~90 cm, mobília 55–88 cm), 3/4 (pilar) e total (muro) — silhueta consistente.
+- **Cidade (ARENA-02, 80×80)**: skyline terroso e terréo, mais próximo de Project Zomboid — quarteirões de casas baixas (2,6–2,9 m) com sobrados ocasionais (5,3–5,6 m), muralha (3,8 m) acima das casas térreas, torres (6,4–7,2 m) e árvores (6,0–7,6 m) como marcos, e a torre de menagem (9,0 m) como único ponto realmente alto. As alturas visuais são calculadas em `BalduboxGridMapActor.cpp` (componentes 4-conexos de `#` fora do anel da muralha) e não alteram as regras de grid. As 26 casas são habitáveis na escala do tile (1,5 m): piso de madeira, cama e mesa de 2 tiles, cadeira de 1 tile e espaço livre para uma criatura circular.
 - Nada de detalhe excessivo no chão: a câmera vê de longe e o overlay de grid fica por cima.
 
 ## 7. Câmera, iluminação e atmosfera
