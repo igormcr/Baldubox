@@ -23,6 +23,8 @@ add_library(rulescore STATIC
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Surfaces.cpp"
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Combatant.cpp"
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/TurnManager.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Abilities.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/ActionsBg3.cpp"
 )
 target_include_directories(rulescore PUBLIC "${RULESCORE_PUBLIC}")
 target_compile_features(rulescore PUBLIC cxx_std_20)
@@ -58,6 +60,8 @@ add_executable(rulescore_tests
 	test_surfaces.cpp
 	test_combatant.cpp
 	test_turn_manager.cpp
+	test_abilities.cpp
+	test_actions_bg3.cpp
 )
 target_link_libraries(rulescore_tests PRIVATE rulescore Catch2::Catch2WithMain)
 

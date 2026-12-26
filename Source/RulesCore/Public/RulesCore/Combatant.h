@@ -87,6 +87,14 @@ struct RULESCORE_API FSurfaceEntryResult
 	bool bRemovesDips = false;
 };
 
+/** DIP-02/03 — revestimento da arma (Dipped in Fire/Poison). Mutuamente exclusivo (DIP-04). */
+enum class EWeaponDip : std::uint8_t
+{
+	None,
+	Fire,
+	Poison,
+};
+
 /**
  * Estado de combate de uma criatura no RulesCore: HP + perfil de dano + condições +
  * economia de ações + traços de superfície por turno. A UE só espelha este estado.
@@ -98,11 +106,20 @@ struct RULESCORE_API FCombatantState
 	FDamageProfile DamageProfile;
 	std::int32_t MaxHp = 0;
 	std::int32_t Hp = 0;
+	/** CA e peso corporal (g) usados pelas habilidades (ataques e SHV-03). */
+	std::int32_t ArmorClass = 10;
+	std::int32_t WeightGrams = 65000;
 	FConditions Conditions;
 	FActionEconomy Economy;
 	FSurfaceTestTracker SurfaceTests;
+	/** DIP-02 — arma banhada em fogo/toxina simples por N turnos do portador (tick em ACT-02). */
+	EWeaponDip WeaponDip = EWeaponDip::None;
+	std::int32_t WeaponDipTurns = 0;
+	/** COND-06 — curado/ajudado de Downed: só ação bônus até o fim da rodada. */
+	bool bBonusActionOnly = false;
 
-	void Init(const FCharacterStats& InStats, std::int32_t InMaxHp, std::int32_t StartHp = -1) noexcept;
+	void Init(const FCharacterStats& InStats, std::int32_t InMaxHp, std::int32_t StartHp = -1,
+		std::int32_t InArmorClass = 10, std::int32_t InWeightGrams = 65000) noexcept;
 
 	/** COND-07 — Ferido reduz o HP máximo a metade (floor). */
 	std::int32_t CurrentMaxHp() const noexcept;
@@ -112,12 +129,24 @@ struct RULESCORE_API FCombatantState
 
 	std::int32_t DexSaveBonus() const noexcept;
 	std::int32_t ConstitutionSaveBonus() const noexcept;
+	std::int32_t StrengthSaveBonus() const noexcept;
+	/** Bônus de Atletismo/Acrobacia do pregen e CD passiva de Empurrar (SHV-02/07). */
+	std::int32_t AthleticsBonus() const noexcept;
+	std::int32_t AcrobaticsBonus() const noexcept;
+	std::int32_t PassiveShoveDC() const noexcept;
 
 	/**
 	 * DMG-04/06 — imunidade/resistência/vulnerabilidade -> HP; 0 HP aplica Downed (COND-06).
 	 * Já Downed: dano não reduz HP e adiciona 1 falha (2 em crítico).
 	 */
 	FDamageResult ApplyDamage(std::int32_t Amount, EDamageType Type, bool bCritical = false) noexcept;
+
+	/**
+	 * DMG-04 — aplica dano já modificado por tipo (usado quando um ataque soma dados de
+	 * tipos diferentes, ex.: arma + Dip, DIP-03). Muta HP/condições uma única vez.
+	 */
+	FDamageResult ApplyPreparedDamage(std::int32_t RawAmount, std::int32_t ModifiedAmount,
+		bool bCritical = false) noexcept;
 
 	/** DMG-09/COND-06 — cura limitada ao máximo atual; sair de Downed remove Caído, zera death saves e aplica Ferido. */
 	std::int32_t Heal(std::int32_t Amount) noexcept;
@@ -152,6 +181,11 @@ struct RULESCORE_API FCombatantState
 	ERulesError TryStandUp() noexcept;
 	/** ACT-04 — fim de turno: tick de condições em rodadas e descarte dos recursos não usados. */
 	void EndTurn() noexcept;
+
+	/** DIP-02 — aplica/reveste a arma; o mais recente substitui o anterior (DIP-04). */
+	void ApplyWeaponDip(EWeaponDip Dip, std::int32_t Turns) noexcept;
+	void ClearWeaponDip() noexcept;
+	bool IsDipped() const noexcept { return WeaponDip != EWeaponDip::None && WeaponDipTurns > 0; }
 };
 
 } // namespace rulescore

@@ -126,6 +126,7 @@ TEST_CASE("ACT-14: ready ends the turn and discards unused resources", "[actions
 
 	REQUIRE(Economy.Available(EActionResource::Action) == 0);
 	REQUIRE(Economy.Available(EActionResource::BonusAction) == 0);
-	REQUIRE(Economy.Available(EActionResource::Reaction) == 0);
+	// ACT-03: a reação só é renovada no próximo início do próprio turno.
+	REQUIRE(Economy.Available(EActionResource::Reaction) == 1);
 	REQUIRE(Economy.Available(EActionResource::Movement) == 0);
 }

@@ -68,6 +68,8 @@ public:
 
 	const FTurnStartResult& LastTurnStartResult() const noexcept { return m_LastTurnStartResult; }
 	std::int32_t RollSeq() const noexcept { return NextRollSeq; }
+	/** Aloca o próximo seq do encontro para rolagens de habilidades (DICE-03/LOG). */
+	std::int32_t AllocateRollSeq() noexcept { return ++NextRollSeq; }
 	std::uint64_t MasterSeed() const noexcept { return MasterSeedValue; }
 
 	/**

@@ -11,10 +11,12 @@ constexpr std::int32_t KWoundedDurationMs = 600000; // COND-07: 600 s
 } // namespace
 
 void FCombatantState::Init(const FCharacterStats& InStats, std::int32_t InMaxHp,
-	std::int32_t StartHp) noexcept
+	std::int32_t StartHp, std::int32_t InArmorClass, std::int32_t InWeightGrams) noexcept
 {
 	Stats = InStats;
 	MaxHp = InMaxHp > 0 ? InMaxHp : 0;
+	ArmorClass = InArmorClass;
+	WeightGrams = InWeightGrams > 0 ? InWeightGrams : 0;
 	Hp = StartHp < 0 ? MaxHp : (StartHp > MaxHp ? MaxHp : StartHp);
 	if (Hp < 0)
 	{
@@ -24,6 +26,9 @@ void FCombatantState::Init(const FCharacterStats& InStats, std::int32_t InMaxHp,
 	Conditions.Reset();
 	SurfaceTests.ResetTurn();
 	Economy = FActionEconomy{};
+	WeaponDip = EWeaponDip::None;
+	WeaponDipTurns = 0;
+	bBonusActionOnly = false;
 	if (Hp == 0 && MaxHp > 0)
 	{
 		Conditions.Apply(ECondition::Downed, EDurationUnit::Permanent, 1);
@@ -52,12 +57,34 @@ bool FCombatantState::IsAlive() const noexcept
 
 std::int32_t FCombatantState::DexSaveBonus() const noexcept
 {
-	return SavingThrowBonus(Stats.Attributes.Get(EAttribute::Dexterity), Stats.Level, false);
+	return Stats.SavingThrowBonusFor(EAttribute::Dexterity);
 }
 
 std::int32_t FCombatantState::ConstitutionSaveBonus() const noexcept
 {
-	return SavingThrowBonus(Stats.Attributes.Get(EAttribute::Constitution), Stats.Level, false);
+	return Stats.SavingThrowBonusFor(EAttribute::Constitution);
+}
+
+std::int32_t FCombatantState::StrengthSaveBonus() const noexcept
+{
+	return Stats.SavingThrowBonusFor(EAttribute::Strength);
+}
+
+std::int32_t FCombatantState::AthleticsBonus() const noexcept
+{
+	return Stats.SkillBonusFor(ESkill::Athletics);
+}
+
+std::int32_t FCombatantState::AcrobaticsBonus() const noexcept
+{
+	return Stats.SkillBonusFor(ESkill::Acrobatics);
+}
+
+std::int32_t FCombatantState::PassiveShoveDC() const noexcept
+{
+	const std::int32_t Athletics = AthleticsBonus();
+	const std::int32_t Acrobatics = AcrobaticsBonus();
+	return 10 + (Athletics > Acrobatics ? Athletics : Acrobatics);
 }
 
 FDamageResult FCombatantState::ApplyDamage(std::int32_t Amount, EDamageType Type,
@@ -89,6 +116,37 @@ FDamageResult FCombatantState::ApplyDamage(std::int32_t Amount, EDamageType Type
 	}
 
 	Result.ModifiedAmount = ApplyDamageModifiers(Result.RawAmount, DamageProfile, Type);
+	return ApplyPreparedDamage(Result.RawAmount, Result.ModifiedAmount, bCritical);
+}
+
+FDamageResult FCombatantState::ApplyPreparedDamage(std::int32_t RawAmount,
+	std::int32_t ModifiedAmount, bool bCritical) noexcept
+{
+	FDamageResult Result;
+	Result.RawAmount = RawAmount > 0 ? RawAmount : 0;
+	Result.ModifiedAmount = ModifiedAmount > 0 ? ModifiedAmount : 0;
+	Result.HpBefore = Hp;
+	Result.HpAfter = Hp;
+
+	if (IsDead())
+	{
+		Result.bDead = true;
+		return Result;
+	}
+
+	if (IsDowned() || Hp <= 0)
+	{
+		const std::int32_t Failures = DownedDeathFailures(bCritical);
+		for (std::int32_t Index = 0; Index < Failures; ++Index)
+		{
+			Conditions.AddDeathSave(false);
+		}
+		Result.bDeathFailureAdded = true;
+		Result.bDead = Conditions.IsDead();
+		Result.HpAfter = Hp;
+		return Result;
+	}
+
 	Result.AppliedDamage = ApplyDamageToHp(Hp, Result.ModifiedAmount);
 	Result.HpAfter = Hp;
 
@@ -117,13 +175,18 @@ std::int32_t FCombatantState::Heal(std::int32_t Amount) noexcept
 		Conditions.Apply(ECondition::Wounded, EDurationUnit::Milliseconds, KWoundedDurationMs);
 	}
 	const std::int32_t Healed = rulescore::ApplyHealing(Hp, CurrentMaxHp(), Amount);
-	if (Healed > 0 && bWasDowned)
+	if (Healed > 0)
 	{
-		// COND-06/DMG-09: cura em 0 HP torna consciente e zera death saves.
-		Conditions.Remove(ECondition::Downed);
-		Conditions.Remove(ECondition::Prone);
+		// COND-09: qualquer cura remove Queimando.
 		Conditions.Remove(ECondition::Burning);
-		Conditions.ResetDeathSaves();
+		if (bWasDowned)
+		{
+			// COND-06/DMG-09: cura em 0 HP torna consciente e zera death saves.
+			Conditions.Remove(ECondition::Downed);
+			Conditions.Remove(ECondition::Prone);
+			Conditions.ResetDeathSaves();
+			bBonusActionOnly = true;
+		}
 	}
 	return Healed;
 }
@@ -166,6 +229,16 @@ FTurnStartResult FCombatantState::StartTurn(std::uint64_t MasterSeed, std::int32
 	Economy.ResetTurn(Speed);
 	SurfaceTests.ResetTurn();
 
+	// ACT-02.2 / DIP-02 — Dip dura 3 turnos do portador (tick no início do turno).
+	if (WeaponDip != EWeaponDip::None)
+	{
+		--WeaponDipTurns;
+		if (WeaponDipTurns <= 0)
+		{
+			ClearWeaponDip();
+		}
+	}
+
 	// ACT-02.3 — Queimando: 1d4 de fogo e então a duração diminui no tick.
 	if (Conditions.Has(ECondition::Burning))
 	{
@@ -195,6 +268,10 @@ FTurnStartResult FCombatantState::StartTurn(std::uint64_t MasterSeed, std::int32
 		if (Info.bRemovesBurning && Conditions.Has(ECondition::Burning))
 		{
 			Conditions.Remove(ECondition::Burning);
+		}
+		if (Info.bRemovesDips)
+		{
+			ClearWeaponDip();
 		}
 		if (Info.bAppliesBurning && !IsDowned())
 		{
@@ -281,6 +358,10 @@ FSurfaceEntryResult FCombatantState::EnterSurface(ESurface Surface, std::uint64_
 		Conditions.Remove(ECondition::Burning);
 		Result.bRemovedBurning = true;
 	}
+	if (Info.bRemovesDips)
+	{
+		ClearWeaponDip();
+	}
 	if (Info.bAppliesBurning && !IsDowned())
 	{
 		Conditions.Apply(ECondition::Burning, EDurationUnit::Turns, Info.BurningTurns);
@@ -310,6 +391,11 @@ ERulesError FCombatantState::SpendAction(EActionResource Resource, std::int32_t 
 	{
 		return ERulesError::InvalidTarget;
 	}
+	// COND-06 — curado/ajudado de Downed: só ação bônus até o fim da rodada.
+	if (bBonusActionOnly && Resource != EActionResource::BonusAction)
+	{
+		return ERulesError::NoResource;
+	}
 	return Economy.Spend(Resource, Amount);
 }
 
@@ -328,6 +414,11 @@ ERulesError FCombatantState::Dash() noexcept
 	{
 		return ERulesError::InvalidTarget;
 	}
+	// COND-06 — curado/ajudado de Downed: só ação bônus até o fim da rodada.
+	if (bBonusActionOnly)
+	{
+		return ERulesError::NoResource;
+	}
 	return Economy.Dash();
 }
 
@@ -344,6 +435,24 @@ void FCombatantState::EndTurn() noexcept
 {
 	Conditions.TickEndOfTurn();
 	Economy.EndTurn();
+	// COND-06 — "só ação bônus" dura até o fim da rodada (reset em TurnManager::EndCurrentTurn).
+}
+
+void FCombatantState::ApplyWeaponDip(EWeaponDip Dip, std::int32_t Turns) noexcept
+{
+	if (Dip == EWeaponDip::None || Turns <= 0)
+	{
+		ClearWeaponDip();
+		return;
+	}
+	WeaponDip = Dip;
+	WeaponDipTurns = Turns;
+}
+
+void FCombatantState::ClearWeaponDip() noexcept
+{
+	WeaponDip = EWeaponDip::None;
+	WeaponDipTurns = 0;
 }
 
 } // namespace rulescore

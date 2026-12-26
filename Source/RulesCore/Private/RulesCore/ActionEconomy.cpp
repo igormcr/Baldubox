@@ -31,7 +31,7 @@ void FActionEconomy::EndTurn() noexcept
 {
 	Actions = 0;
 	BonusActions = 0;
-	Reactions = 0;
+	// ACT-03: a reação dura entre dois inícios do próprio turno; não é descartada no fim do turno.
 	MovementTiles = 0;
 	bDisengagedFlag = false;
 }

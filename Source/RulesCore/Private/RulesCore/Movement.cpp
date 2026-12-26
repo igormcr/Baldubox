@@ -69,6 +69,50 @@ std::int32_t MovementCostPercent(EEncumbrance Encumbrance) noexcept
 	}
 }
 
+bool FCharacterStats::IsSaveProficient(EAttribute Attribute) const noexcept
+{
+	const std::uint32_t Bit = 1u << static_cast<std::uint32_t>(Attribute);
+	return (SaveProficientMask & Bit) != 0;
+}
+
+void FCharacterStats::SetSaveProficient(EAttribute Attribute, bool bProficient) noexcept
+{
+	const std::uint32_t Bit = 1u << static_cast<std::uint32_t>(Attribute);
+	SaveProficientMask = bProficient ? (SaveProficientMask | Bit) : (SaveProficientMask & ~Bit);
+}
+
+bool FCharacterStats::IsSkillProficient(ESkill Skill) const noexcept
+{
+	const std::uint32_t Bit = 1u << static_cast<std::uint32_t>(Skill);
+	return (SkillProficientMask & Bit) != 0;
+}
+
+void FCharacterStats::SetSkillProficient(ESkill Skill, bool bProficient) noexcept
+{
+	const std::uint32_t Bit = 1u << static_cast<std::uint32_t>(Skill);
+	SkillProficientMask = bProficient ? (SkillProficientMask | Bit) : (SkillProficientMask & ~Bit);
+}
+
+std::int32_t FCharacterStats::SavingThrowBonusFor(EAttribute Attribute) const noexcept
+{
+	return SavingThrowBonus(Attributes.Get(Attribute), Level, IsSaveProficient(Attribute));
+}
+
+std::int32_t FCharacterStats::SkillBonusFor(ESkill Skill) const noexcept
+{
+	EAttribute Attribute = EAttribute::Strength;
+	switch (Skill)
+	{
+	case ESkill::Athletics: Attribute = EAttribute::Strength; break;
+	case ESkill::Acrobatics:
+	case ESkill::Stealth: Attribute = EAttribute::Dexterity; break;
+	case ESkill::Perception:
+	case ESkill::Survival: Attribute = EAttribute::Wisdom; break;
+	default: break;
+	}
+	return SkillBonus(Attributes.Get(Attribute), Level, IsSkillProficient(Skill));
+}
+
 std::int32_t FCharacterStats::MovementSpeedDm() const noexcept
 {
 	std::int32_t Speed = BaseSpeedDmForSpecies(Species);

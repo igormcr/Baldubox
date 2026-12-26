@@ -230,12 +230,14 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 
 ### Semanas 5–6 — Habilidades, atributos e economia de ações
 
-- [ ] Runtime de habilidades na UE: definição de habilidade, alvo, alcance, formato de área,
+- [~] Runtime de habilidades na UE: definição de habilidade, alvo, alcance, formato de área,
       teste de resistência, dano, condições e custo (ação/bônus/reação). Tudo resolve em `RulesCore`.
-- [ ] Dados das habilidades do M0 conforme `docs/m0-spec.md` (começar por Second Wind, Action Surge,
+- [x] Dados das habilidades do M0 conforme `docs/m0-spec.md` (começar por Second Wind, Action Surge,
       Marca do Caçador, Tiro Certeiro, Empurrar, Derrubar, Riposte).
+- [x] Ações físicas do BG3 (§4A) em `RulesCore`: Pular, Empurrar, Arremessar, Ajudar e Dip
+      (`ActionsBg3.h/.cpp`) com Dip acoplado ao ataque de arma; `test_actions_bg3.cpp` (8 casos).
 - [ ] Atributos/recursos do personagem expostos para UI e animação (ponte, não segunda fonte de verdade).
-- [ ] Log de combate por habilidade (custo, alvo, rolagens, dano, condições).
+- [~] Log de combate por habilidade (custo, alvo, rolagens, dano, condições).
 
 **Aceite:** habilidade consome o recurso correto e é bloqueada sem ele; log mostra a regra aplicada.
 

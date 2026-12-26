@@ -89,6 +89,17 @@ RULESCORE_API EEncumbrance EncumbranceForWeight(std::int32_t StrengthScore, floa
  */
 RULESCORE_API std::int32_t MovementCostPercent(EEncumbrance Encumbrance) noexcept;
 
+/** Perícias do M0 (ATTR-02/03): bônus = mod do atributo + proficiência. */
+enum class ESkill : std::uint8_t
+{
+	Athletics,
+	Acrobatics,
+	Perception,
+	Stealth,
+	Survival,
+	Count,
+};
+
 /**
  * Ficha de personagem (atributos + raca + equipamento + buffs) e derivados de movimento.
  *
@@ -112,6 +123,17 @@ struct RULESCORE_API FCharacterStats
 	bool bFastMovementFeature = false;
 	/** Monge nivel 2+ (Unarmored Movement): +3 m se nao estiver com armadura nem escudo. */
 	bool bUnarmoredMovementFeature = false;
+
+	/** Proficiencias de salvaguarda e pericia do pregen (bitmask por enum). */
+	std::uint32_t SaveProficientMask = 0;
+	std::uint32_t SkillProficientMask = 0;
+
+	bool IsSaveProficient(EAttribute Attribute) const noexcept;
+	void SetSaveProficient(EAttribute Attribute, bool bProficient = true) noexcept;
+	bool IsSkillProficient(ESkill Skill) const noexcept;
+	void SetSkillProficient(ESkill Skill, bool bProficient = true) noexcept;
+	std::int32_t SavingThrowBonusFor(EAttribute Attribute) const noexcept;
+	std::int32_t SkillBonusFor(ESkill Skill) const noexcept;
 
 	/** Deslocamento base da raca + bonus ativos (dm). */
 	std::int32_t MovementSpeedDm() const noexcept;

@@ -30,6 +30,13 @@ enum class ERulesError : std::uint8_t
 	NoMovement,
 	TooHeavy,
 	InvalidTarget,
+	// Erros do runtime de habilidades (Abilities): nunca mutam estado.
+	OutOfRange,
+	NotYourTurn,
+	NoUse,
+	WrongWeapon,
+	NoLineOfSight,
+	RequiresLevel,
 };
 
 class RULESCORE_API FActionEconomy

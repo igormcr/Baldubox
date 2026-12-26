@@ -166,6 +166,11 @@ bool FCombatTurnManager::EndCurrentTurn(FSurfaceLayer* Surfaces) noexcept
 		return true;
 	}
 
+	// Fim de rodada: COND-06 expira "só ação bônus" de quem foi curado/ajudado nesta rodada.
+	for (std::int32_t Index = 0; Index < CombatantCount; ++Index)
+	{
+		Slots[Index].State.bBonusActionOnly = false;
+	}
 	// Fim de rodada: duraÃ§Ãµes de superfÃ­cie decrementam e entÃ£o as interaÃ§Ãµes de rodada rodam.
 	++CurrentRound;
 	CurrentTurnIndex = 0;
