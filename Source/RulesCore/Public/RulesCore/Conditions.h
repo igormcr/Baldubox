@@ -25,6 +25,7 @@ enum class EDurationUnit : std::uint8_t
 	Turns,
 	Rounds,
 	Milliseconds,
+	Permanent, // não expira por tick (ex.: Downed até cura/Help/morte)
 };
 
 struct RULESCORE_API FConditionState

@@ -16,6 +16,9 @@ enum class EDamageType : std::uint8_t
 	Piercing,
 	Bludgeoning,
 	Fire,
+	Cold,
+	Lightning,
+	Poison,
 };
 
 enum class EDamageResponse : std::uint8_t
@@ -32,6 +35,9 @@ struct RULESCORE_API FDamageProfile
 	EDamageResponse Piercing = EDamageResponse::Normal;
 	EDamageResponse Bludgeoning = EDamageResponse::Normal;
 	EDamageResponse Fire = EDamageResponse::Normal;
+	EDamageResponse Cold = EDamageResponse::Normal;
+	EDamageResponse Lightning = EDamageResponse::Normal;
+	EDamageResponse Poison = EDamageResponse::Normal;
 
 	EDamageResponse Response(EDamageType Type) const noexcept;
 };

@@ -71,6 +71,15 @@ std::uint64_t RollSeed(std::uint64_t MasterSeed, std::int32_t Seq) noexcept
 	return Mix64(MasterSeed + static_cast<std::uint64_t>(Seq) * KGamma);
 }
 
+EAdvantage ResolveAdvantage(bool bHasAdvantage, bool bHasDisadvantage) noexcept
+{
+	if (bHasAdvantage == bHasDisadvantage)
+	{
+		return EAdvantage::None;
+	}
+	return bHasAdvantage ? EAdvantage::Advantage : EAdvantage::Disadvantage;
+}
+
 std::int32_t FDiceStream::Die(std::int32_t Sides) noexcept
 {
 	if (Sides <= 1)

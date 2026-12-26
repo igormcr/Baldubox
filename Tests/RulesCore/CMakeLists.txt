@@ -17,7 +17,12 @@ add_library(rulescore STATIC
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Conditions.cpp"
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Damage.cpp"
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Encounter.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Grid.cpp"
 	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Log.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Movement.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Surfaces.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/Combatant.cpp"
+	"${RULESCORE_ROOT}/Source/RulesCore/Private/RulesCore/TurnManager.cpp"
 )
 target_include_directories(rulescore PUBLIC "${RULESCORE_PUBLIC}")
 target_compile_features(rulescore PUBLIC cxx_std_20)
@@ -41,11 +46,18 @@ FetchContent_MakeAvailable(Catch2)
 add_executable(rulescore_tests
 	test_dice.cpp
 	test_attributes.cpp
+	test_movement.cpp
 	test_action_economy.cpp
 	test_conditions.cpp
 	test_damage.cpp
 	test_encounter.cpp
 	test_log.cpp
+	test_grid.cpp
+	test_arena.cpp
+	test_city.cpp
+	test_surfaces.cpp
+	test_combatant.cpp
+	test_turn_manager.cpp
 )
 target_link_libraries(rulescore_tests PRIVATE rulescore Catch2::Catch2WithMain)
 

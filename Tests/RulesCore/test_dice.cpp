@@ -85,6 +85,12 @@ TEST_CASE("DICE-05: advantage keeps max, disadvantage keeps min", "[dice]")
 	REQUIRE(Plain.Dice[0] == 16);
 	REQUIRE(Plain.Kept[0] == 16);
 	REQUIRE(Plain.KeptCount == 1);
+
+	// Fontes de vantagem/desvantagem nao acumulam; vantagem cancela desvantagem.
+	REQUIRE(ResolveAdvantage(false, false) == EAdvantage::None);
+	REQUIRE(ResolveAdvantage(true, false) == EAdvantage::Advantage);
+	REQUIRE(ResolveAdvantage(false, true) == EAdvantage::Disadvantage);
+	REQUIRE(ResolveAdvantage(true, true) == EAdvantage::None);
 }
 
 TEST_CASE("DICE-04: dN stays within [1, N]", "[dice]")

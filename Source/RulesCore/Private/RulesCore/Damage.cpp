@@ -11,6 +11,9 @@ EDamageResponse FDamageProfile::Response(EDamageType Type) const noexcept
 	case EDamageType::Piercing: return Piercing;
 	case EDamageType::Bludgeoning: return Bludgeoning;
 	case EDamageType::Fire: return Fire;
+	case EDamageType::Cold: return Cold;
+	case EDamageType::Lightning: return Lightning;
+	case EDamageType::Poison: return Poison;
 	default: return EDamageResponse::Normal;
 	}
 }

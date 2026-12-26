@@ -36,7 +36,7 @@ bool FConditions::Apply(ECondition Condition, EDurationUnit Unit, std::int32_t D
 	// COND-06: Downed implica Caído (sem custo de movimento para levantar).
 	if (Condition == ECondition::Downed)
 	{
-		Apply(ECondition::Prone, EDurationUnit::Turns, Duration);
+		Apply(ECondition::Prone, Unit, Duration);
 	}
 	// COND-01/03/04: ficar caído ou incapacitado quebra concentração.
 	if (Condition == ECondition::Prone || Condition == ECondition::Stunned)

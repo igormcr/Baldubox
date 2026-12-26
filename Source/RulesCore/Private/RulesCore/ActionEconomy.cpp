@@ -1,7 +1,21 @@
 #include "RulesCore/ActionEconomy.h"
 
+#include "RulesCore/Conditions.h"
+
 namespace rulescore
 {
+
+std::int32_t MovementCostForTiles(std::int32_t Tiles, bool bDifficultTerrain,
+	std::int32_t CostPercent) noexcept
+{
+	if (Tiles <= 0)
+	{
+		return 0;
+	}
+	const std::int32_t Percent = CostPercent > 0 ? CostPercent : 100;
+	const std::int64_t Base = static_cast<std::int64_t>(Tiles) * (bDifficultTerrain ? 2 : 1) * Percent;
+	return static_cast<std::int32_t>((Base + 99) / 100);
+}
 
 void FActionEconomy::ResetTurn(std::int32_t SpeedTiles) noexcept
 {
@@ -64,13 +78,14 @@ ERulesError FActionEconomy::Spend(EActionResource Resource, std::int32_t Amount)
 	return ERulesError::None;
 }
 
-ERulesError FActionEconomy::SpendMovement(std::int32_t Tiles, bool bDifficultTerrain) noexcept
+ERulesError FActionEconomy::SpendMovement(std::int32_t Tiles, bool bDifficultTerrain,
+	std::int32_t CostPercent) noexcept
 {
 	if (Tiles <= 0)
 	{
 		return ERulesError::InvalidTarget;
 	}
-	const std::int32_t Cost = Tiles * (bDifficultTerrain ? 2 : 1);
+	const std::int32_t Cost = MovementCostForTiles(Tiles, bDifficultTerrain, CostPercent);
 	if (MovementTiles < Cost)
 	{
 		return ERulesError::NoMovement;
@@ -87,6 +102,17 @@ void FActionEconomy::GainMovement(std::int32_t ExtraTiles) noexcept
 	}
 }
 
+ERulesError FActionEconomy::Dash() noexcept
+{
+	if (!CanSpend(EActionResource::Action))
+	{
+		return ERulesError::NoResource;
+	}
+	Actions -= 1;
+	GainMovement(MaxMovementTiles);
+	return ERulesError::None;
+}
+
 ERulesError FActionEconomy::StandUp() noexcept
 {
 	const std::int32_t Cost = MaxMovementTiles / 2; // CONV-08: floor
@@ -96,6 +122,21 @@ ERulesError FActionEconomy::StandUp() noexcept
 	}
 	MovementTiles -= Cost;
 	return ERulesError::None;
+}
+
+ERulesError FActionEconomy::StandUp(FConditions& Conditions) noexcept
+{
+	// COND-06: Downed implica Caído, mas não se levanta gastando movimento.
+	if (Conditions.Has(ECondition::Downed) || !Conditions.Has(ECondition::Prone))
+	{
+		return ERulesError::InvalidTarget;
+	}
+	const ERulesError Error = StandUp();
+	if (Error == ERulesError::None)
+	{
+		Conditions.Remove(ECondition::Prone);
+	}
+	return Error;
 }
 
 ERulesError FActionEconomy::GrantActionSurge() noexcept

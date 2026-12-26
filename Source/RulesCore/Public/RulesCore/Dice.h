@@ -51,6 +51,9 @@ RULESCORE_API std::uint64_t Mix64(std::uint64_t Value) noexcept;
 /** DICE-03 — seed da r-ésima rolagem do encontro (r começa em 1). */
 RULESCORE_API std::uint64_t RollSeed(std::uint64_t MasterSeed, std::int32_t Seq) noexcept;
 
+/** DICE-05 — vantagem e desvantagem se cancelam; fontes nao acumulam. */
+RULESCORE_API EAdvantage ResolveAdvantage(bool bHasAdvantage, bool bHasDisadvantage) noexcept;
+
 class RULESCORE_API FDiceStream
 {
 public:
