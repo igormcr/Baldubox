@@ -1,12 +1,12 @@
 # Spec numérica do M0 — fonte de verdade das regras
 
-> **Status:** v1.1 — **revisão BG3**: pulo, empurrar, arremessar, ajudar, dip, queda, prono, downed, altura, ameaça e superfícies seguem Baldur's Gate 3 (§4A, §5, §6); D-01…D-12 confirmadas em 22/12/2026 e **D-13…D-22 propostas nesta revisão** (§14) · **Alvo:** M0 — níveis 1–2, single-player
+> **Status:** v1.2 — **superfícies dinâmicas e combos de BG3**: camada de superfícies sobre os tiles (fogo, água, gelo, graxa, veneno), água eletrificada (1d4 de raio/turno) e conversões entre superfícies (§6.1–§6.2, GRID-11/GRID-14, D-23); pulo, empurrar, arremessar, ajudar, dip, queda, prono, downed, altura, ameaça e superfícies seguem Baldur's Gate 3 (§4A, §5, §6); D-01…D-12 confirmadas em 22/12/2026 e **D-13…D-23 propostas** (§14) · **Alvo:** M0 — níveis 1–2, single-player
 > **Regra de ouro:** este documento é a única fonte dos números. `RulesCore` implementa; os testes em
 > `Tests/RulesCore/` provam. Mudou o número? Muda aqui, registra a decisão na §14 e muda o teste.
 >
 > **Convenções deste documento**
 > - IDs (`CONV-03`, `ACT-12`, `JMP-04`, `SHV-06`, `THR-03`, `ENC-04`…) são citados nos nomes dos testes: `TEST_CASE("SHV-06 empurrar: Atletismo vs CD passiva")`.
-> - A §14 registra as decisões fechadas (D-01…D-12) e as propostas da revisão BG3 (D-13…D-22).
+> - A §14 registra as decisões fechadas (D-01…D-12) e as propostas da revisão BG3 (D-13…D-23).
 > - **"BG3"** = regra de Baldur's Gate 3 (referência de mecânica do jogo; texto próprio, sem copiar conteúdo protegido do jogo). **"SRD"** = D&D 5e SRD 5.1 (CC-BY 4.0). **"Projeto"** = regra/decisão própria do Baldubox (inclui adaptações de grid do BG3 onde o jogo não publica fórmula ou usa metros contínuos).
 > - Onde a regra diz **(BG3)** ela reproduz o jogo; onde diz **(Projeto)** é adaptação numérica fechada nesta spec. As divergências conscientes em relação ao BG3 estão listadas no fim da §14.
 > - Nível = nível de personagem (1–2 no M0). `k` = número de jogadores na abertura da bolha.
@@ -18,7 +18,7 @@
 1. Cada linha numerada desta spec vira **um ou mais casos de teste** Catch2 (tabela de rastreabilidade na §13).
 2. `RulesCore` só recebe e devolve **inteiros** (`int32`/`int64`/`uint64`): sem `float`, sem `double`, sem relógio, sem UE.
 3. O que depende de tempo real (timers, janela de reação, bolha) vive no runtime UE e **entra no `RulesCore` como eventos** já decididos (ex.: "turno expirou → encerrar turno sem agir").
-4. Onde o BG3/SRD não fecha o número (ou o plano se contradiz), o valor foi decidido e está registrado na §14 (D-01…D-22). A §14 também diz o que é BG3, SRD e Projeto.
+4. Onde o BG3/SRD não fecha o número (ou o plano se contradiz), o valor foi decidido e está registrado na §14 (D-01…D-23). A §14 também diz o que é BG3, SRD e Projeto.
 
 ---
 
@@ -99,7 +99,7 @@ Exemplo de vantagem: `r=1` → d20 = `[16, 15]`; vantagem mantém 16, desvantage
 | ID | Regra | Valor |
 |---|---|---|
 | ACT-01 | Recursos por turno | **1 ação**, **1 ação bônus**, **1 reação**, movimento = deslocamento |
-| ACT-02 | Início do turno (ordem) | 1) Reseta ação, bônus, reação e movimento ao máximo; 2) expiram efeitos "até o início do seu próximo turno"; 3) **tick de condições em turnos**: Queimando causa 1d4 de fogo (COND-09); Caído reduz a duração (COND-01); duração que chega a 0 remove a condição; 4) efeito do tile atual: fogo aplica Queimando (1 turno); gelo/graxa pedem salvaguarda de DES CD 12 (GRID-11); 5) se **Downed** e não estável: gasta o turno e rola **1 death save** (DICE-09, DMG-06) |
+| ACT-02 | Início do turno (ordem) | 1) Reseta ação, bônus, reação e movimento ao máximo; 2) expiram efeitos "até o início do seu próximo turno"; 3) **tick de condições em turnos**: Queimando causa 1d4 de fogo (COND-09); Eletrocutado causa 1d4 de raio (COND-10); Toxina de superfície causa 1d4/1d6/1d8/1d10 de veneno conforme a toxina (COND-11); Caído reduz a duração (COND-01); duração que chega a 0 remove a condição; 4) efeito do tile/superfície atual: fogo aplica Queimando (1 turno); água eletrificada/sangue eletrificado aplicam Eletrocutado (enquanto estiver na superfície); superfície de veneno aplica a toxina correspondente; gelo/graxa pedem salvaguarda de DES CD 12 (GRID-11); 5) se **Downed** e não estável: gasta o turno e rola **1 death save** (DICE-09, DMG-06) |
 | ACT-03 | Reação | 1 uso entre dois inícios do seu turno (refresca em ACT-02); gasta no gatilho; gatilhos do M0: ataque de oportunidade (ACT-10), Riposte (CHR-F-06) |
 | ACT-04 | Fim do turno | Expiram efeitos "até o fim do turno"; tick de condições com duração em rodadas; fim da condição "só ação bônus" de quem foi curado (COND-06) |
 | ACT-05 | Ação de Ataque | 1 ataque corpo a corpo ou à distância. Sem Ataque Extra nos níveis 1–2 |
@@ -119,7 +119,7 @@ Exemplo de vantagem: `r=1` → d20 = `[16, 15]`; vantagem mantém 16, desvantage
 
 ### 4A. Ações físicas do BG3 (JMP / SHV / THR / HLP / DIP)
 
-> Origem: **(BG3)** = mecânica do jogo reproduzida; **(Projeto)** = adaptação de grid/fórmula fechada nesta spec (D-13…D-18, D-22). Todas as distâncias em tiles; pesos em gramas (CONV-12).
+> Origem: **(BG3)** = mecânica do jogo reproduzida; **(Projeto)** = adaptação de grid/fórmula fechada nesta spec (D-13…D-18, D-22, D-23). Todas as distâncias em tiles; pesos em gramas (CONV-12).
 
 #### 4A.1 Pular (JMP)
 
@@ -180,10 +180,10 @@ Exemplo de vantagem: `r=1` → d20 = `[16, 15]`; vantagem mantém 16, desvantage
 | ID | Regra | Valor |
 |---|---|---|
 | DIP-01 | Custo e alcance (BG3) | **Ação bônus**; alcance **2 tiles** (3 m); alvo: superfície dippable a ≤ 2 tiles **ou** criatura/objeto com **Queimando** a ≤ 2 tiles (não precisa ser o próprio tile; a superfície não é alterada) |
-| DIP-02 | Superfícies dippable no M0 (BG3) | **Fogo (`*`)** ou criatura/objeto Queimando → **Dipped in Fire por 3 turnos** (dura 3 turnos do portador; tick em ACT-02). **Água (`~`)** lava o Dip (remove, sem novo efeito). Gelo e graxa não são dippable |
-| DIP-03 | Efeito (BG3) | Dipped in Fire: cada ataque com a arma empunhada que **acerta** soma `+1d4` de dano de **fogo** (dado extra; dobrado em crítico, DICE-06) |
+| DIP-02 | Superfícies dippable (BG3) | **Fogo (`*`)** ou criatura/objeto Queimando → **Dipped in Fire por 3 turnos** (dura 3 turnos do portador; tick em ACT-02). **Toxina simples** (superfície de veneno, §6.1) → **Dipped in Poison por 3 turnos** (mesma duração). **Água (`~`)** lava o Dip (remove fire ou poison, sem novo efeito). Gelo e graxa não são dippable. Venenos compostos (Serpente/Wiverno/Verme Púrpura) não são dippable no M0 |
+| DIP-03 | Efeito (BG3) | Dipped in Fire: cada ataque com a arma empunhada que **acerta** soma `+1d4` de dano de **fogo** (dado extra; dobrado em crítico, DICE-06). Dipped in Poison: `+1d4` de dano de **veneno** nas mesmas condições (dado extra; dobrado em crítico) |
 | DIP-04 | Empunhadura dupla / coating (BG3) | Com duas armas, o Dip afeta as duas. Mutuamente exclusivo com coating (não há coating no M0) |
-| DIP-05 | Interações (BG3) | Não se aplica a armas usadas em **Arremessar** (THR-06). Queimando é removido por Help (HLP-03), por qualquer cura ou por entrar em água; criatura em água é imune a Queimando (GRID-11). Entrar em água remove o Dip |
+| DIP-05 | Interações (BG3) | Não se aplica a armas usadas em **Arremessar** (THR-06). Queimando é removido por Help (HLP-03), por qualquer cura ou por entrar em água; criatura em água é imune a Queimando (GRID-11). Entrar em água remove Dipped in Fire e Dipped in Poison (também ao entrar em água eletrificada, que é água) |
 
 ---
 
@@ -202,6 +202,8 @@ Exemplo de vantagem: `r=1` → d20 = `[16, 15]`; vantagem mantém 16, desvantage
 | COND-07 | **Ferido** (Projeto) | Duração **600 s reais** (10 min); HP máximo reduzido à metade (`floor(HPmax/2)`) e cura não passa disso; recebida ao voltar da morte; termina ao fim do tempo ou com descanso longo |
 | COND-08 | Duração | Condições com duração em **turnos** (tick no início do portador, ACT-02.3) ou **rodadas** (tick no fim do turno do portador); ao expirar, remove o efeito |
 | COND-09 | **Queimando** (Burning, BG3) | No início de cada turno do portador (ACT-02.3): sofre **1d4** de dano de fogo (um `RollRecord` por tick) e a duração diminui em 1; ao chegar a 0, termina. Aplicada por: fogo (`*`, **1 turno**; GRID-11) ou empurrão/arremesso para tile de fogo. Removida por **Help** (HLP-03), por entrar em água (GRID-11) ou por qualquer cura. Criatura em água é **imune** a Queimando. Ser Queimando torna a criatura um alvo válido de Dip (DIP-02) |
+| COND-10 | **Eletrocutado** (Electrocuted, BG3) | Enquanto a criatura estiver em **Água Eletrificada** (ou Sangue Eletrificado): no início de cada turno (ACT-02.3) sofre **1d4** de dano de **raio** (`RollRecord` `kind="damage"`, `ability="eletrocutado"`, `damage_type="lightning"`). Não impede agir nem se mover. Termina ao sair da superfície ou quando ela reverte a água (2 turnos, §6.1). Não é uma condição com duração própria: é o efeito de estar no tile eletrificado |
+| COND-11 | **Toxina de superfície** (Simple Toxin, BG3) | Enquanto a criatura estiver em superfície de **veneno**: no início de cada turno (ACT-02.3) sofre o dano de veneno da toxina — **Simples 1d4**, **Veneno de Serpente 1d6**, **Veneno de Wiverno 1d8**, **Veneno de Verme Púrpura 1d10** (`kind="damage"`, `ability="toxina"`, `damage_type="poison"`). Termina ao sair da superfície. Não confundir com a condição **Envenenado** do SRD (não usada no M0) |
 
 ### 5.2 Dano e morte
 
@@ -235,20 +237,44 @@ Exemplo de vantagem: `r=1` → d20 = `[16, 15]`; vantagem mantém 16, desvantage
 | GRID-08 | High ground / Low ground (BG3) | Se `abs(z_atacante − z_alvo) ≥ 2,5 m` (≥ 25 dm): atacante acima → **+2** em **todos** os attack rolls (corpo a corpo e à distância); atacante abaixo → **−2**. Diferença < 2,5 m → 0. Na arena: nível 2 (9,0 m) contra nível 0 ou 1 → ±2 (Δ 90 ou 75 dm); nível 1 (1,5 m) contra nível 0 → 0 (Δ 15 dm) |
 | GRID-09 | Mudança de nível | Só por tile `s` (escada/rampa), custo 1 (2 se também terreno difícil); liga-se a qualquer tile andável adjacente de nível diferente. Penhasco não é escalável a pé no M0 (só por Pular, JMP-04) |
 | GRID-10 | Queda | DMG-10 |
-| GRID-11 | Superfícies | Ver tabela abaixo (regras BG3) |
+| GRID-11 | Superfícies (BG3) | Camada dinâmica sobre os tiles: tipos, efeitos, duração, terreno e combos em §6.1–§6.2 (GRID-14). Os símbolos `*`, `~`, `i`, `o` do mapa são apenas as superfícies **iniciais**; magias, dano elemental e toxinas criam/convertem/removem superfícies em tempo de jogo |
 | GRID-12 | Alcance de arma à distância (BG3) | Arcos (longo e curto): alcance normal **12 tiles** (18 m); não há alcance longo. Região alvejável = cilindro vertical: distância horizontal (Chebyshev) `≤ 12 + max(0, z_atacante − z_alvo em tiles de 1,5 m)`. **Desvantagem** "fora do alcance normal" se a distância real em tiles for `> 12`: `dx² + dy² + dz² > 144` (dz = diferença de altura em tiles de 1,5 m; ex.: nível 2 = 6 tiles). Ex.: no mesmo nível vale até 12 tiles; do nível 2 (dz = 6) para o nível 0 pode mirar até 18 tiles na horizontal, mas qualquer alvo a > 12 tiles (mesmo abaixo) tem desvantagem. Habilidades com alcance em metros (ex.: Marca do Caçador 18 m) usam só a distância horizontal em tiles (CONV-10) |
 | GRID-13 | Ameaça e alvo próximo (BG3) | **Threatened**: criatura hostil a ≤ 1 tile do atacante (alcance corpo a corpo) → **desvantagem** em ataques à distância contra **qualquer** alvo. **Alvo muito próximo** ("Target is too close"): alvo a ≤ 2 tiles (3 m) do atacante → **desvantagem** no ataque à distância contra esse alvo. Fontes de desvantagem não acumulam (DICE-05); vantagem cancela |
+| GRID-14 | Combos de superfície (BG3) | Dano/efeito elemental sobre uma superfície a converte (§6.2): **água/sangue + raio → água/sangue eletrificado** (1d4 de raio por turno, 2 turnos, depois volta a água/sangue); água/sangue/álcool + frio → gelo; água + fogo → vapor; gelo + fogo → água; graxa/óleo/álcool + fogo → fogo. Cobertura do M0: ver D-23 |
 
 ### 6.1 Superfícies (GRID-11) — regras BG3
 
-| Tile | Superfície | Efeito ao entrar no tile ou começar o turno nele | Terreno | Interação |
-|---|---|---|---|---|
-| `*` | **Fogo** (BG3) | Aplica **Queimando** por **1 turno** (COND-09: 1d4 de fogo no início do turno) | normal | **Dippable** (DIP-02). Apagado no início da rodada se ortogonalmente adjacente a água (`~`) → vapor (sem efeito no M0). Acende graxa (`o`) ortogonalmente adjacente no início da rodada (vira `*`) |
-| `~` | **Água** (BG3) | Remove **Queimando** e **Dipped in Fire**; a criatura conta como molhada (imune a Queimando enquanto estiver em água) | **difícil** (custo 2) | Apaga fogo ortogonalmente adjacente (início da rodada). Dip em água lava o Dip (DIP-02) |
-| `i` | **Gelo** (BG3; CD fixa 12 — Projeto) | Criatura que entra ou começa o turno: **salvaguarda de DES CD 12** → falha: **Caído por 1 turno** (COND-01). Máximo **1 teste por criatura por turno**; movimento forçado (empurrão/arremesso) não dispara o teste | **difícil** | Não é dippable |
-| `o` | **Graxa** (BG3) | Criatura que entra ou começa o turno: **salvaguarda de DES CD 12** → falha: **Caído por 1 turno** (COND-01). Máximo **1 teste por criatura por turno**; movimento forçado não dispara o teste | **difícil** | Inflamável: vira fogo (`*`) se houver fogo ortogonalmente adjacente no início da rodada |
+> **Superfície é uma camada dinâmica**, não um tipo fixo de tile: um mesmo tile pode ser água e virar Água Eletrificada, Gelo ou Vapor; o estado da superfície (tipo + duração) pertence ao encontro, não ao mapa. O `RulesCore` implementa as duas camadas: `FGridMap`/`SurfaceForTile` (superfícies iniciais dos tiles e interação estática de início de rodada) e `FSurfaceLayer` (`RulesCore/Surfaces.h`: tipo + duração por tile, efeitos de turno, ticks de dano e combos de §6.2; coberto por `Tests/RulesCore/test_surfaces.cpp`).
+
+| Superfície | Efeito ao entrar no tile ou começar o turno nele | Terreno | Interação / combos |
+|---|---|---|---|
+| **Fogo** (`*`) (BG3) | Aplica **Queimando** por **1 turno** (COND-09: 1d4 de fogo no início do turno) | normal | **Dippable: +1d4 de fogo** (DIP-02). Apagado no início da rodada se ortogonalmente adjacente a água (`~`) → **Vapor**. Acende graxa (`o`), óleo e álcool ortogonalmente adjacentes no início da rodada (viram Fogo). Dano de fogo sobre gelo → **Água** |
+| **Água** (`~`) (BG3) | Remove **Queimando**, **Dipped in Fire** e **Dipped in Poison**; criatura conta como molhada (imune a Queimando enquanto estiver em água) | **difícil** (custo 2; Projeto) | Apaga fogo ortogonalmente adjacente (início da rodada) → **Vapor**. **+ dano de raio → Água Eletrificada**; **+ dano de frio → Gelo**; **+ dano de fogo → Vapor** (§6.2). Dip em água lava o Dip (DIP-02) |
+| **Gelo** (`i`) (BG3; CD fixa 12 — Projeto) | Criatura que entra ou começa o turno: **salvaguarda de DES CD 12** → falha: **Caído por 1 turno** (COND-01). Máximo **1 teste por criatura por turno**; movimento forçado (empurrão/arremesso) não dispara o teste | **difícil** | Não é dippable. **+ dano de fogo → Água**. Criado por frio sobre Água, Sangue ou Álcool (§6.2) |
+| **Graxa** (`o`) (BG3) | Criatura que entra ou começa o turno: **salvaguarda de DES CD 12** → falha: **Caído por 1 turno** (COND-01). Máximo **1 teste por criatura por turno**; movimento forçado não dispara o teste | **difícil** | Inflamável: vira **Fogo** (`*`) se houver fogo ortogonalmente adjacente no início da rodada ou ao sofrer dano de fogo |
+| **Veneno / Toxina** (BG3; sem símbolo fixo no mapa) | Aplica **Toxina de superfície** (COND-11) enquanto a criatura estiver nela: no início de cada turno, **Simples 1d4**, **Veneno de Serpente 1d6**, **Veneno de Wiverno 1d8**, **Veneno de Verme Púrpura 1d10** de dano de **veneno** | normal (não é terreno difícil) | **Toxina simples é dippable: +1d4 de veneno** (DIP-02); venenos compostos não. **Água** remove **Dipped in Poison** (DIP-05). Não é inflamável (§6.2) |
+| **Água Eletrificada** (BG3; sem símbolo fixo) | Aplica **Eletrocutado** (COND-10) enquanto a criatura estiver nela: no início de cada turno, **1d4** de dano de **raio** | **difícil** (herda a água; Projeto) | Criada quando **Água** sofre dano de **raio** (§6.2). Eletrifica **toda a poça/região de água conectada ortogonalmente** ao tile atingido. Dura **2 turnos** e então reverte para **Água** comum; novo dano de raio renova a duração. É água para Dip e para apagar fogo (lava Dipped in Fire/Poison e é imune a Queimando) |
+| **Sangue** (BG3; fora do M0) | Nenhum efeito próprio | normal | **+ dano de frio → Gelo**; **+ dano de raio → Sangue Eletrificado** (mesmas regras da Água Eletrificada: 1d4 de raio/turno, dura 2 turnos e volta a Sangue) |
+| **Vapor** (Steam Cloud, BG3) | Nuvem que obscurece a área; **sem dano** | normal | Criado por **fogo sobre água** (dano de fogo ou água adjacente apagando fogo). Regras de nuvem/obscuridade ficam fora do M0 |
 
 > Salvaguarda de superfície = `d20 + DES + prof (se proficiente)`, sem 1/20 automático (DICE-08); cada teste gera `RollRecord` (`kind = "save"`, `target_value = 12`, `ability = "gelo"` ou `"graxa"`). Cair nas superfícies durante o próprio turno encerra o turno (COND-01). Um `Caído` de 1 turno aplicado na própria criatura expira no início do turno seguinte (ACT-02.3) — na prática, ela perde o resto do turno em que escorregou.
+
+> **Tick de dano de superfície** (Queimando, Eletrocutado, Toxina): no início do turno da criatura (ACT-02.3), **1 `RollRecord` por tick** (`kind="damage"`, `ability` e `damage_type` conforme COND-09/10/11). Superfícies não causam dano no instante em que são criadas; criaturas que já estão no tile quando a superfície é criada também passam a sofrer o tick a partir do próximo início de turno delas.
+
+### 6.2 Combos de superfícies com magias e dano elemental (GRID-14) — BG3
+
+| Combo | Gatilho | Resultado |
+|---|---|---|
+| **Água + raio → Água Eletrificada** | Magia/efeito de **dano de raio** atinge um tile de água ou sobrepõe sua área | Todos os tiles de **água conectados ortogonalmente** (a poça/riacho) viram **Água Eletrificada** por **2 turnos**; criaturas nela ficam sob **Eletrocutado** (COND-10: **1d4 de raio** no início de cada turno). Após 2 turnos, volta a ser **Água** comum. O efeito elétrico não se propaga para tiles secos nem atravessa gelo/vapor/terreno seco |
+| **Sangue + raio → Sangue Eletrificado** | Magia/efeito de raio atinge tile de sangue | Mesmas regras da Água Eletrificada (1d4 de raio/turno, 2 turnos); ao expirar, volta a **Sangue** |
+| **Água/Sangue/Álcool + frio → Gelo** | Magia/efeito de **dano de frio** atinge a superfície | A superfície vira **Gelo** (terreno difícil; salvaguarda de DES CD 12 ou Caído 1 turno ao entrar/começar turno; GRID-11) |
+| **Água + fogo → Vapor** | Magia/efeito de **dano de fogo** atinge água, ou água adjacente apaga fogo no início da rodada | A água (e o fogo, se houver) vira **Vapor** (Steam Cloud): sem dano, nuvem que obscurece; regras de nuvem fora do M0 |
+| **Gelo + fogo → Água** | Magia/efeito de dano de fogo atinge gelo | Gelo derrete e vira **Água** |
+| **Graxa/Óleo/Álcool + fogo → Fogo** | Fogo ortogonalmente adjacente no início da rodada ou dano de fogo sobre a superfície | A superfície inflamável vira **Fogo** (`*`) |
+| **Água sobre Dip** | Criatura entra em água (inclusive Água Eletrificada) | Remove **Dipped in Fire** e **Dipped in Poison** (DIP-05) |
+| **Água sobre Queimando** | Criatura em água | Remove **Queimando** imediatamente e impede novo Queimando enquanto estiver em água (GRID-11) |
+
+> **Escopo/regra de grid (Projeto, D-23):** "toda a água" = componente de tiles de água conectados **ortogonalmente** (4 direções) à área do efeito de raio/frio/fogo; diagonais não propagam. O dano elemental que dispara o combo é o da fonte (magia/ataque/efeito) e continua sendo aplicado normalmente às criaturas atingidas; a conversão da superfície é um efeito adicional do mesmo evento. **Veneno não é inflamável nem eletrificado** no BG3 (sem combo com fogo/raio). Novas superfícies só são criadas/convertidas por magias/habilidades com tag elemental explícita (`fire`, `cold`, `lightning`); dano físico não interage. **Venenos compostos** (Serpente/Wiverno/Verme Púrpura) são criados por habilidades/itens, não por tiles do mapa, e não são dippable no M0.
 
 ---
 
@@ -289,6 +315,12 @@ y= 0  ...........~~...........
 | `=` | Mureta baixa | **não** | não | meia (+2) | cobertura contra quem atira pelo tile |
 | `P` | Pilar | **não** | não | 3/4 (+5) | — |
 | `#` | Muro | **não** | **sim** | total | bordas e ruínas |
+| `T` | Árvore (floresta) | **não** | **sim** | total | usada só na cidade (§7.1); mesmas regras de `#` |
+| `w` | Piso de madeira (interior) | sim | não | — | usado só nas casas da cidade (§7.1) |
+| `d` | Porta (vão) | sim | não | — | liga cômodos/rua; não bloqueia LoS |
+| `b` | Cama (2×1 tile) | **não** | não | meia (+2) | mobília de casa; não opaca |
+| `t` | Mesa (2×1 tile) | **não** | não | meia (+2) | mobília de casa; não opaca |
+| `c` | Cadeira (1 tile) | **não** | não | meia (+2) | mobília de casa; não opaca |
 
 **Leitura tática intencional (regras BG3 da v1.1)**
 - **Plataforma NW (nível 2 = 9,0 m, 5×5, x=2–6 · y=11–15)**: acesso a pé pela escada `s` em (4,10) (Pular só alcança 9 m com FOR 20). Quem ataca de cima recebe **+2** e quem ataca de baixo **−2** (Δ 9,0 m ou 7,5 m ≥ 2,5 m; GRID-08). Atirador de cima continua com desvantagem se o alvo estiver a > 12 tiles na horizontal ("fora do alcance normal", GRID-12). **Empurrar alguém de lá = queda de 9 m** (DMG-10: 4 de dano com 12 HP, 6 com 20 HP, 8 com 27 HP; sempre **Caído 2 turnos**).
@@ -310,6 +342,122 @@ y= 0  ...........~~...........
 | Chefe Bugbear | (18,12) | 0 | junto ao muro (17–18,13) |
 
 > Alterar qualquer tile da arena exige atualizar esta seção e os testes `ARENA-01` (contagem de tiles e walkability dos spawns).
+
+### 7.1 Cidade do primeiro mapa (ARENA-02)
+
+- Grade **80 × 80** (limite `KMaxGridWidth/Height`, 120 m × 120 m), origem (0,0) no sudoeste; linha de cima = `y=79`, de baixo = `y=0`.
+- **Cidade murada no centro, floresta `T` em volta (10 tiles de margem)**: muralha `#`/`P` em x=10–69 · y=10–69, com 4 portões de 4 tiles (sul (38–41,10), norte (38–41,69), oeste (10,38–41), leste (69,38–41)) e 4 avenidas de terra (`.`) de 4 tiles que saem pelos portões até a borda do mapa.
+- **Proporção dos ambientes (estilo Lower City de Baldur's Gate 3)**: 1 tile = 1,5 m = 1 criatura Média; cama `b` = **2×1**; mesa `t` = **2×1**; cadeira `c` = **1**; porta `d` = 1. Cada casa tem piso de madeira `w`, paredes `#`, porta para a rua e cômodos com espaço livre para circulação (sala + quarto, ou salão + 2 quartos). São **26 casas habitáveis**: casebres 6×5, casas 8×6, tavernas/lojas 10×7 e 12×8, distribídas nos 4 quarteirões.
+- Composição (6400 tiles): floresta `T` 2590 · chão `.` 2084 · nível 1 `1` 60 · nível 2 `2` 36 · escadas `s` 18 · água `~` 41 · gelo `i` 2 · graxa `o` 2 · fogo `*` 9 · mureta `=` 10 · pilar/torre `P` 12 · muro/casa `#` 902 · piso de madeira `w` 436 · porta `d` 52 · cama `b` 66 · mesa `t` 52 · cadeira `c` 28. Andáveis: **2740** (inclui superfícies `~`/`i`/`o`/`*`; os braseiros da praça são decorativos/obstáculos, cercados); bloqueados: **3660**.
+- Regra: `T` (árvore) é bloqueado, opaco e dá cobertura total — idêntico a `#` para GRID-03/05/06. `w` e `d` são andáveis e não opacos; `b`/`t`/`c` são bloqueados, não opacos e dão meia cobertura (+2), como `=`.
+
+```
+y=79 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=78 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=77 TT~~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=76 TT~~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....*.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=75 TT~~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=74 TT~~~~TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=73 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=72 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=71 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=70 TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=69 TTTTTTTTTTP#############P#############....#############P#############PTTTTTTTTTT
+y=68 TTTTTTTTTT#..........................................................#TTTTTTTTTT
+y=67 TTTTTTTTTT#..........................................................#TTTTTTTTTT
+y=66 TTTTTTTTTT#...222222.##############..........######.########.######..#TTTTTTTTTT
+y=65 TTTTTTTTTT#...222222.#twbb##www#bb#..........#twbb#.#www#bb#.#twbb#..#TTTTTTTTTT
+y=64 TTTTTTTTTT#...222222.#twww##ttw#ww#..........#twww#.#ttw#ww#.#twww#..#TTTTTTTTTT
+y=63 TTTTTTTTTT#...222222.#wwwc##wcwdww#..........#wwwc#.#wcwdww#.#wwwc#..#TTTTTTTTTT
+y=62 TTTTTTTTTT#...222222.##d####www#ww#..........##d###.#www#ww#.##d###..#TTTTTTTTTT
+y=61 TTTTTTTTTT#...222222.......###d####.................###d####.........#TTTTTTTTTT
+y=60 TTTTTTTTTT#.....ss.......................................*...........#TTTTTTTTTT
+y=59 TTTTTTTTTT#..................................############............#TTTTTTTTTT
+y=58 TTTTTTTTTT#..................................#wwww#wwwbb#............#TTTTTTTTTT
+y=57 TTTTTTTTTT#..######..##############..........#ttwwdwwwww#..########..#TTTTTTTTTT
+y=56 TTTTTTTTTT#..#twbb#..#www#bb##twbb#..........#wcww#wwwww#..#www#bb#..#TTTTTTTTTT
+y=55 TTTTTTTTTTP..#twww#..#ttw#ww##twww#..........#wwww###d###..#ttw#ww#..PTTTTTTTTTT
+y=54 TTTTTTTTTT#..#wwwc#..#wcwdww##wwwc#..........#cwww#wwwbb#..#wcwdww#..#TTTTTTTTTT
+y=53 TTTTTTTTTT#..##d###..#www#ww###d###..........#wwww#wwwww#..#www#ww#..#TTTTTTTTTT
+y=52 TTTTTTTTTT#..........###d####................##d#########..###d####..#TTTTTTTTTT
+y=51 TTTTTTTTTT#..........................................................#TTTTTTTTTT
+y=50 TTTTTTTTTT#..########..##########............########.##########.....#TTTTTTTTTT
+y=49 TTTTTTTTTT#..#www#bb#..#wwww#wbb#............#www#bb#.#wwww#wbb#.....#TTTTTTTTTT
+y=48 TTTTTTTTTT#..#ttw#ww#..#ttwwdwww#............#ttw#ww#.#ttwwdwww#~~~..#TTTTTTTTTT
+y=47 TTTTTTTTTT#..#wcwdww#..#wwww#####............#wcwdww#.#wwww#####~~~..#TTTTTTTTTT
+y=46 TTTTTTTTTT#..#www#ww#..#wcwwdwww#............#www#ww#.#wcwwdwww#~~~..#TTTTTTTTTT
+y=45 TTTTTTTTTT#..###d####..#wwww#wbb#............###d####.#wwww#wbb#.....#TTTTTTTTTT
+y=44 TTTTTTTTTT#............####d#####.....................####d#####.....#TTTTTTTTTT
+y=43 TTTTTTTTTT#..........*..............=......=.........................#TTTTTTTTTT
+y=42 TTTTTTTTTT#........................111ssss111........................#TTTTTTTTTT
+y=41 ...................................s11111111s...................................
+y=40 ...................................s1*1111*1s...................................
+y=39 ...................................s11111111s...................................
+y=38 ...................................s11111111s...................................
+y=37 TTTTTTTTTT#........................11*1111*11........................#TTTTTTTTTT
+y=36 TTTTTTTTTT#........................1111111111........................#TTTTTTTTTT
+y=35 TTTTTTTTTT#........................111ssss111##########.########.....#TTTTTTTTTT
+y=34 TTTTTTTTTT#..######.########.######.=......=.#wwww#wbb#.#www#bb#.....#TTTTTTTTTT
+y=33 TTTTTTTTTT#..#twbb#.#www#bb#.#twbb#..........#ttwwdwww#.#ttw#ww#.....#TTTTTTTTTT
+y=32 TTTTTTTTTT#..#twww#.#ttw#ww#.#twww#..........#wwww#####.#wcwdww#.....#TTTTTTTTTT
+y=31 TTTTTTTTTT#..#wwwc#.#wcwdww#.#wwwc#..........#wcwwdwww#.#www#ww#.....#TTTTTTTTTT
+y=30 TTTTTTTTTT#..##d###.#www#ww#.##d###..........#wwww#wbb#.###d####.....#TTTTTTTTTT
+y=29 TTTTTTTTTT#.........###d####.................####d#####..............#TTTTTTTTTT
+y=28 TTTTTTTTTT#..........................................................#TTTTTTTTTT
+y=27 TTTTTTTTTT#..########..##########............########................#TTTTTTTTTT
+y=26 TTTTTTTTTT#..#www#bb#..#wwww#wbb#............#www#bb#................#TTTTTTTTTT
+y=25 TTTTTTTTTT#..#ttw#ww#..#ttwwdwww#............#ttw#ww#...=..=..=......#TTTTTTTTTT
+y=24 TTTTTTTTTTP..#wcwdww#..#wwww#####............#wcwdww#............*...PTTTTTTTTTT
+y=23 TTTTTTTTTT#..#www#ww#..#wcwwdwww#............#www#ww#................#TTTTTTTTTT
+y=22 TTTTTTTTTT#..###d####..#wwww#wbb#............###d####...=..=..=......#TTTTTTTTTT
+y=21 TTTTTTTTTT#............####d#####....................................#TTTTTTTTTT
+y=20 TTTTTTTTTT#..................................############............#TTTTTTTTTT
+y=19 TTTTTTTTTT#..########..##########............#wwww#wwwbb#..########..#TTTTTTTTTT
+y=18 TTTTTTTTTT#..#www#bb#..#wwww#wbb#............#ttwwdwwwww#..#www#bb#..#TTTTTTTTTT
+y=17 TTTTTTTTTT#..#ttw#ww#..#ttwwdwww#............#wcww#wwwww#oi#ttw#ww#..#TTTTTTTTTT
+y=16 TTTTTTTTTT#..#wcwdww#..#wwww#####............#wwww###d###oi#wcwdww#..#TTTTTTTTTT
+y=15 TTTTTTTTTT#..#www#ww#..#wcwwdwww#............#cwww#wwwbb#..#www#ww#..#TTTTTTTTTT
+y=14 TTTTTTTTTT#..###d####..#wwww#wbb#............#wwww#wwwww#..###d####..#TTTTTTTTTT
+y=13 TTTTTTTTTT#............####d#####............##d#########............#TTTTTTTTTT
+y=12 TTTTTTTTTT#..........................................................#TTTTTTTTTT
+y=11 TTTTTTTTTT#..........................................................#TTTTTTTTTT
+y=10 TTTTTTTTTTP#############P#############....#############P#############PTTTTTTTTTT
+y=9  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=8  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=7  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=6  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=5  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~~TT
+y=4  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.*.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~~TT
+y=3  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~~TT
+y=2  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT~~~~TT
+y=1  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+y=0  TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
+```
+
+**Leitura tática intencional**
+- **Praça central (nível 1, x=35–44 · y=35–42)**: 10×8 (piso elevado + 16 tiles de escada), cercada por ruas; só se entra pelas escadas `s` no meio de cada lado — (38–41,35) ao sul, (38–41,42) ao norte, (35,38–41) a oeste e (44,38–41) a leste. Braseiros `*` em (37,37), (42,37), (37,40) e (42,40); como Δ 1,5 m < 2,5 m, a praça não dá bônus de altura, mas obriga quem chega a usar as escadas (chokepoints). Barracas `=` ladeiam as escadas em (36,34), (43,34), (36,43) e (43,43).
+- **Torre de menagem (nível 2, x=14–19 · y=61–66, 6×6, 9,0 m)**: única escada em (16–17,60). Atirador no topo tem **+2** contra alvos na praça/ruas (GRID-08); empurrar alguém de lá = queda de 9 m (DMG-10).
+- **Casas (`#`/`w`/`d`/`b`/`t`/`c`)**: 26 casas fechadas por paredes `#` (LoS total) com porta `d` para a rua; o interior é piso de madeira `w` com cama `b` (2 tiles), mesa `t` (2 tiles) e cadeira `c` (1 tile) — meia cobertura, sem bloquear LoS. Portas e pisos são todos alcançáveis a pé a partir do spawn do Guerreiro; cada casa tem área livre suficiente para uma criatura (1 tile) circular. Todas as casas têm pelo menos 1 cama, 1 mesa e 1 cadeira.
+  - SW (residencial, x=13–34 · y=13–34): 3 casas 8×6, 2 tavernas 10×7 e 2 casebres 6×5.
+  - SE (mercado/oficinas, x=45–66 · y=13–35): loja/oficina 12×8, 3 casas 8×6 e taverna 10×7; **praça do mercado** aberta em x=54–66 · y=21–28, com 6 barracas `=` em (56,22), (59,22), (62,22), (56,25), (59,25), (62,25) e braseiro em (65,24).
+  - NW (castelo + casas, x=13–34 · y=44–66): 3 casas 8×6, 1 taverna 10×7, 3 casebres 6×5 e a torre de menagem.
+  - NE (tavernas + casas, x=45–66 · y=44–66): 3 casas 8×6, 1 taverna 10×7, 1 loja/oficina 12×8 e 2 casebres 6×5.
+- **Graxa (57,16–17)** e **gelo (58,16–17)** no beco das oficinas (SE) (terreno difícil, GRID-11); **cisterna `~` (64–66,46–48)** no NE. Braseiros de beco em (21,43) e (57,60). Nenhuma superfície é ortogonalmente adjacente a fogo no layout inicial.
+- **Floresta (bordas)**: `T` bloqueia movimento, LoS e dá cobertura total, como uma muralha de árvores; avenidas de terra (4 tiles de largura) cruzam a mata nos 4 portões. Clariolas: acampamento sul (35–37,3–5) com fogueira em (36,4), acampamento de caçadores ao norte (42–44,75–77) com fogueira em (43,76) e lagos decorativos em x=2–5 · y=74–77 e x=74–77 · y=2–5.
+- **Muralha**: `#` em todo o anel, com torres `P` nos cantos e nos quartos de cada lado (10, 24, 55, 69) — 3/4 de cobertura, não opaco (dá para atirar por cima da torre).
+
+**Spawns da cidade (`CitySpawnInfo`, mesmos ids de `EArenaSpawn`)**
+
+| Entidade | Tile | Nível | Observação |
+|---|---|---|---|
+| Guerreiro | (39,14) | 0 | avenida sul, a 3 tiles do portão sul |
+| Lobo | (40,14) | 0 | adjacente ao Guerreiro |
+| Ranger | (39,16) | 0 | atrás, na avenida sul |
+| Goblin A | (40,65) | 0 | avenida norte, a 4 tiles do portão norte |
+| Goblin B | (39,64) | 0 | avenida norte |
+| Chefe Bugbear | (40,63) | 0 | avenida norte, entre o Goblin B e o portão |
+
+> Alterar qualquer tile da cidade exige atualizar esta seção e os testes `ARENA-02` (`Tests/RulesCore/test_city.cpp`). Prévia renderizada: `SourceArt/Reference/city_map_preview.png`.
 
 ---
 
@@ -500,8 +648,8 @@ Exemplo de reforço (ENC-06): nível 1, abre com k=1 (100); entra 2º jogador �
 
 | ID | Regra | Valor |
 |---|---|---|
-| TIME-01 | Tempo de turno | **60 000 ms** com 1 jogador (solo) · **40 000 ms** com 2+ jogadores |
-| TIME-02 | Botão "Pronto" | Encerra o turno na hora; recursos não usados são perdidos (ACT-14) |
+| TIME-01 | Tempo real de turno por jogador (Projeto) | Escala com `k` = jogadores ativos na instância: **k=1 → 60 000 ms** · **2–3 → 40 000** · **4–6 → 30 000** · **7–10 → 20 000** · **11–20 → 15 000** · **21–40 → 10 000**. O teto de 40 jogadores é o teto de instância; o timer nunca fica abaixo de 10 000 ms. M0 (solo) = 60 000 ms |
+| TIME-02 | Botão "Pronto" | Encerra o turno na hora; recursos não usados são perdidos (ACT-14) e registrados no ledger como expirados (EXPL-04) |
 | TIME-03 | Timeout (Projeto, v1.1 sem Esquivar) | 1º turno perdido consecutivo: o turno termina sem agir (equivale a "Pronto" forçado; contador = 1). 2º consecutivo: o turno termina sem agir e o contador zera — **Esquivar não existe no BG3**, nenhuma condição extra é aplicada. Qualquer ação declarada zera o contador. O contador persiste entre turnos do mesmo personagem |
 | TIME-04 | Janela de reação | **5 000 ms**; expirou = reação não é usada. Auto-resposta por tipo de gatilho: **Perguntar / Sempre usar / Nunca usar** (padrão: Perguntar) |
 | TIME-05 | Bolha — raio | **30 m = 20 tiles**; entrada: 30 m + LoS; saída voluntária: teste de fuga contestado (Atletismo vs. Percepção, ATTR-07) **ou** ataque de oportunidade; PvP fora do M0 |
@@ -509,6 +657,20 @@ Exemplo de reforço (ENC-06): nível 1, abre com k=1 (100); entra 2º jogador �
 | TIME-07 | Detecção (solo) | Inimigo hostil detecta jogador a ≤30 m com LoS → `tensão`; abertura congela o orçamento (ENC-05) com `k` = jogadores presentes |
 | TIME-08 | Descanso curto (Projeto) | **2 por dia**; consome suprimento; restaura Second Wind, Action Surge, dados de superioridade e o Lobo (CHR-W-12); magias do Ranger voltam em descanso longo (CHR-R-07) |
 | TIME-09 | Descanso longo (Projeto) | Só em acampamento/estalagem; cooldown de **12 h reais**; restaura HP, dados de vida, espaços de magia e remove Ferido (COND-07) |
+| TIME-10 | Tempo relativo de turno | **1 turno = 5 s** (tempo relativo usado como referência para o bloqueio fora de combate e para narrativa/apresentação). **Não** controla o timer real do turno (TIME-01) nem substitui durações em turnos/rodadas (COND-08) |
+| TIME-11 | Ações fora de combate (BG3; intervalo Projeto) | **Fora de combate:** o personagem pode usar qualquer ação a qualquer momento, sem iniciativa; após cada uso, espera **5 000 ms** (tempo relativo de 1 turno, TIME-10) antes de usar a próxima ação. **Em combate:** a ação só pode ser usada no **próprio turno** e respeita a economia de ações (ACT-01). O bloqueio de 5 s não vale dentro do turno nem substitui custos de ação; se o combate abrir durante o bloqueio, ele é ignorado e vale o turno normal |
+
+### 11.1 Sugestões de jogada e explicabilidade (EXPL)
+
+> Sugestões são **consulta pura** sobre o estado de jogo: entram no `RulesCore` como função sem efeito colateral (não consome RNG, não muta estado). Quem executa é o comando do jogador; o servidor sempre valida de novo.
+
+| ID | Regra | Valor |
+|---|---|---|
+| EXPL-01 | Sugestões de jogada (Projeto) | Para o personagem ativo, retornar **1–3** jogadas legais recomendadas, ordenadas por heurística data-driven de **classe/subclasse** (ex.: Guerreiro prioriza engajar/cobrir; Ranger prioriza linha de tiro/alcance; pet prioriza comando seguro). Cada sugestão inclui: ação/habilidade, alvo ou tile/área, custo (ação/bônus/reação/movimento), efeito esperado, chance/estimativa inteira e IDs de regra. **Nunca** incluir ação ilegal; se não houver sugestão, retornar lista vazia. A UI pode ocultar/desligar; nunca executa sozinha |
+| EXPL-02 | Ações visíveis fora do turno | O HUD de um personagem cujo turno não é o atual exibe o mesmo painel de ações em **modo leitura**: todas as ações conhecidas, custo, alcance e estado (disponível/bloqueado) com motivo. Inclui prévia dos gatilhos de reação que podem ser oferecidos naquele turno (TIME-04). Ver o painel não permite agir fora do turno |
+| EXPL-03 | "Por que não posso usar?" | Qualquer ação/recurso bloqueado deve ter tooltip com: (1) recurso/reobro faltante e valor atual, (2) motivo de estado (fora do turno, sem alvo, fora de alcance, sem LoS, condição, descanso necessário), (3) ID da regra aplicável (ACT/COND/GRID/CHR) e, quando houver, o evento que consumiu o recurso |
+| EXPL-04 | Ledger de recursos (audit trail) | Toda mutação de recurso gera um registro append-only no servidor: `seq`, `round`, `turn`, `actor`, `resource` (`action`, `bonus`, `reaction`, `movement`, `spell_slot_1`…, `superiority_die`, `action_surge`, `pet_command`…), `delta` (inteiro), `cause_ability`, `rule_id`, `target`, `ref_seq` (rolagem/evento que originou) e `note`. Recursos não usados que expiram no fim do turno entram com `delta = −restante` e `cause_ability = "expirou"`. O histórico exibido no tooltip é leitura desse ledger — a UI nunca o calcula por conta própria |
+| EXPL-05 | Rastreabilidade no log | Cada consumo/perda de recurso referencia o `seq` correspondente no log de combate; o tooltip mostra o texto legível (`"Reação gasta: Ataque de Oportunidade (ACT-10) vs goblin-a — R2 T1 [seq 42]"`). O formato fixo de 22 campos do log de rolagens (§12) não muda |
 
 ---
 
@@ -550,7 +712,7 @@ Exemplo de reforço (ENC-06): nível 1, abre com k=1 (100); entra 2º jogador �
 
 > `RollRecord` no `RulesCore` = subconjunto `{seq, seed, expression, dice, kept, modifier, total}` (roadmap §2.5); os demais campos são enriquecidos pela camada de combate/log.
 >
-> **Ações BG3 no log (v1.1):** Empurrar (SHV-02) → `kind="check"`, `ability="empurrar"`, `expression="1d20+Atletismo"`, `target_value`=CD passiva; Arremessar (criatura, THR-07) → `kind="check"`, `ability="arremessar"`; superfícies (GRID-11) → `kind="save"`, `ability="gelo"`/`"graxa"`, `target_value=12`; queda (DMG-10) → `kind="damage"`, `ability="queda"`, `ref` = `seq` do empurrão/arremesso (ou `null`); Queimando (COND-09) → `kind="damage"`, `ability="queimando"`, `damage_type="fire"`; death save (DICE-09) → `kind="death_save"`, `expression="1d20"`, `modifier=0`. O formato de 22 campos não muda.
+> **Ações BG3 no log (v1.1):** Empurrar (SHV-02) → `kind="check"`, `ability="empurrar"`, `expression="1d20+Atletismo"`, `target_value`=CD passiva; Arremessar (criatura, THR-07) → `kind="check"`, `ability="arremessar"`; superfícies (GRID-11) → `kind="save"`, `ability="gelo"`/`"graxa"`, `target_value=12`; queda (DMG-10) → `kind="damage"`, `ability="queda"`, `ref` = `seq` do empurrão/arremesso (ou `null`); Queimando (COND-09) → `kind="damage"`, `ability="queimando"`, `damage_type="fire"`; **Eletrocutado (COND-10) → `kind="damage"`, `ability="eletrocutado"`, `damage_type="lightning"`; Toxina de superfície (COND-11) → `kind="damage"`, `ability="toxina"`, `damage_type="poison"`; combos de superfície (§6.2) não geram rolagem própria — a conversão entra em `note` do evento que a causou (ex.: `"agua->eletrificada"`, `"gelo->agua"`, `"agua->vapor"`)**; death save (DICE-09) → `kind="death_save"`, `expression="1d20"`, `modifier=0`. O formato de 22 campos não muda.
 
 ---
 
@@ -562,10 +724,11 @@ Exemplo de reforço (ENC-06): nível 1, abre com k=1 (100); entra 2º jogador �
 | DICE-01…10 + vetores §2 | `Dice` | `test_dice.cpp` |
 | ACT-01…14 | `ActionEconomy` | `test_action_economy.cpp` |
 | JMP-01…08, SHV-01…09, THR-01…10, HLP-01…05, DIP-01…05 (§4A) | `ActionsBg3` (pulo, empurrar, arremessar, ajudar, dip) | `test_actions_bg3.cpp` |
-| COND-01…09 | `Conditions` | `test_conditions.cpp` |
+| COND-01…11 | `Conditions` | `test_conditions.cpp` |
 | DMG-01…11 | `Damage` | `test_damage.cpp` |
-| GRID-01…13 | `GridMap` | `test_grid.cpp` |
+| GRID-01…14 (superfícies dinâmicas e combos §6.1–§6.2) | `GridMap`, `FSurfaceLayer` | `test_grid.cpp`, `test_surfaces.cpp` |
 | ARENA-01 (grid, contagens, spawns, LoS/cobertura em tiles-chave) | fixture de `GridMap` | `test_arena.cpp` |
+| ARENA-02 (cidade 80×80, floresta `T`, portões, praça/torre, 26 casas habitáveis com `w`/`d`/`b`/`t`/`c`, spawns e conectividade) | `BuildCityMap`, `CitySpawnInfo` | `test_city.cpp` |
 | CHR-F-01…07, CHR-R-01…08, CHR-W-01…12 | `Combatant`/`Ability` (dados) | `test_m0_roster.cpp` |
 | ENM-01…03 | `Combatant` (dados) | `test_m0_roster.cpp` |
 | ENC-01…11 + tabelas §10 | `Encounter` | `test_encounter.cpp` |
@@ -584,9 +747,9 @@ Exemplo de reforço (ENC-06): nível 1, abre com k=1 (100); entra 2º jogador �
 
 ---
 
-## 14. Decisões registradas (D-01…D-22)
+## 14. Decisões registradas (D-01…D-23)
 
-> **D-01…D-12:** confirmadas em 22/12/2026 com o valor recomendado. **D-13…D-22:** propostas na revisão v1.1 (revisão BG3) — adotadas no texto da spec, **pendentes de confirmação explícita** do dono do projeto. Mudança futura nesses números = nova decisão nesta tabela + ajuste dos testes correspondentes.
+> **D-01…D-12:** confirmadas em 22/12/2026 com o valor recomendado. **D-13…D-23:** propostas na revisão v1.1/v1.2 (revisão BG3) — adotadas no texto da spec, **pendentes de confirmação explícita** do dono do projeto. Mudança futura nesses números = nova decisão nesta tabela + ajuste dos testes correspondentes.
 
 | ID | Questão | Decisão vigente |
 |---|---|---|
@@ -612,15 +775,16 @@ Exemplo de reforço (ENC-06): nível 1, abre com k=1 (100); entra 2º jogador �
 | **D-20** | Altura, alcance e ameaça | High ground/low ground: ±2 em todos os attack rolls se `abs(Δz) ≥ 2,5 m` (≥ 25 dm). Arcos: alcance normal 12 tiles (18 m; sem alcance longo); região alvejável = cilindro `horizontal ≤ 12 + desnível a favor (em tiles de 1,5 m)`; desvantagem se `dx² + dy² + dz² > 144`. Threatened (hostil a ≤1 tile) e alvo a ≤2 tiles (3 m) = desvantagem em ataque à distância. Cobertura +2/+5 mantida como (Projeto) — o BG3 não tem bônus de cobertura |
 | **D-21** | Caído, Downed, death saves, Queimando, superfícies e Esquivar | Caído: não age; desvantagem em salvaguardas de FOR/DES; vantagem contra a ≤2 tiles; sem crítico automático; levantar = metade do deslocamento máximo; cair no próprio turno encerra o turno; quebra concentração; dura 2 turnos (queda, Mordida, Trip, peso) ou 1 turno (graxa, gelo, arremesso). Downed/death save: 10+ sucesso, ≤9 falha, 1 = 1 falha, 20 = 1 sucesso (sem cura); dano = 1 falha, crítico = 2 (corpo a corpo sempre crítico); estável mantém falhas; cura/Help zera e limita a ação bônus até o fim da rodada. Queimando: 1d4 de fogo no início do turno, 1 turno (fogo), removida por Help/água/cura, imune em água. Graxa e gelo: salvaguarda de DES CD 12 (CD fixa no gelo, Projeto) ou Caído 1 turno; 1 teste por criatura por turno. Esquivar removido (ACT-06d, COND-05, TIME-03 sem penalidade extra) |
 | **D-22** | Pesos, tamanhos e pesos de arma | Criaturas: Guerreiro 90 kg e Ranger 65 kg (Projeto); Lobo 60 kg, Goblin 35 kg e Bugbear 110 kg (BG3); Hobgoblin 80 kg (Projeto). Armas (BG3): espada longa 1,35 kg; espada curta, arco curto e azagaia 0,9 kg; arco longo 1,1 kg. Tudo em gramas no `RulesCore` (CONV-12) |
+| **D-23** | Superfícies dinâmicas, condições de chão e combos elementais (BG3) | Superfície é **camada dinâmica** do tile (tipo + duração no estado do encontro), não só símbolo do mapa. **Água/Sangue + dano de raio → Água/Sangue Eletrificado**: 1d4 de **raio** no início do turno de quem está na superfície (COND-10), dura **2 turnos** e volta à água/sangue; eletrifica **toda a região conectada ortogonalmente** ao tile atingido. **Água/Sangue/Álcool + frio → Gelo**; **Água + fogo → Vapor** (sem dano; nuvem fora do M0); **Gelo + fogo → Água**; **Graxa/Óleo/Álcool + fogo → Fogo**. **Superfícies de veneno** (criadas por habilidades/itens, não por tiles do mapa): Simples 1d4, Serpente 1d6, Wiverno 1d8, Verme Púrpura 1d10 de dano de veneno por turno (COND-11); **Toxina simples é dippable** (+1d4 de veneno por acerto, DIP-02/03); veneno **não** é inflamável nem eletrificável. Água (inclusive eletrificada) remove Dipped in Fire/Poison. Conversão de superfície não gera rolagem própria (vai em `note` do evento); tick de dano = 1 `RollRecord` por tick (ACT-02.3). Regra de propagação ortogonal (4 direções) e fidelidade ao bg3.wiki (Surfaces / Electrified Water / Encumbered) — implementada em `FSurfaceLayer` (`RulesCore/Surfaces.h/.cpp`) e coberta por `test_surfaces.cpp`. `Steam`/`Vapor` e `Blood` existem na camada dinâmica; nuvem/obscuridade e superfícies de sangria continuam fora do M0 |
 
 > **Marcas de origem na v1.1:** **(BG3)** = reproduz o jogo; **(Projeto)** = regra própria ou adaptação de grid/valor não publicado; **(SRD)** = D&D 5e SRD 5.1. Os valores "Projeto" fora das ações físicas continuam: `base_solo` e alavancas (§10), Ferido (COND-07), descansos, bolha e timers (§11), cobertura (GRID-06) e Lobo fora de combate (DMG-05/CHR-W-12).
 >
 > **Divergências conscientes em relação ao BG3 (permanecem SRD/Projeto):** iniciativa d20 + DES (BG3 usa d4); 1/20 naturais sem efeito em testes de perícia e salvaguardas (BG3: 1 natural sempre falha e 20 natural sempre passa em teste de perícia; salvaguardas de combate iguais ao SRD); dados de vida e descansos; `base_solo` e orçamento; Ferido; cobertura +2/+5; Lobo a 0 HP fora de combate; Marca do Caçador à vontade no nível 1; magias e espaços do Ranger. Se alguma dessas também tiver de seguir o BG3, registrar decisão nova.
 >
-> **Mudanças de regra do BG3 aplicadas nesta revisão (fontes: páginas do bg3.wiki listadas no histórico da tarefa):** Jump, Shove, Throw, Help, Dip, Prone, Downed/Death saving throw, Falling damage, High ground rules, Threatened, Opportunity Attack, Burning, Fire/Grease/Ice/Water surfaces e a página "D&D 5e rule changes".
+> **Mudanças de regra do BG3 aplicadas nesta revisão (fontes: páginas do bg3.wiki listadas no histórico da tarefa):** Jump, Shove, Throw, Help, Dip, Prone, Downed/Death saving throw, Falling damage, High ground rules, Threatened, Opportunity Attack, Burning, Fire/Grease/Ice/Water surfaces, Surfaces, Electrified Water, Electrolyzed/Electrified Blood, Simple Toxin/Serpent Venom/Wyvern Poison/Purple Worm Poison surfaces e a página "D&D 5e rule changes".
 
 ---
 
 ## 15. Fora do M0 (não implementar/testar agora)
 
-Rede/multiplayer e replicação · persistência · criação de personagem e raças · Mago, Clérigo, Ladino, Monge · níveis 3+ · loot, XP de recompensa e contribuição (M1) · Cunning Action, familiar, Arma Espiritual · PvP e flag · magias além de Marca do Caçador e Golpe Enredante · objetos/caixotes destrutíveis · **Esconder (Hide) e Furtividade** · escalada/natação · **grappling, empurrar para abismo/morte instantânea, queda com dano de esmagamento ("crushing"), arremesso de poções, armas improvisadas, troca de armas em combate, coatings/toxinas (só Dip em fogo no M0)** · condições fora de COND-01…09 e das removidas por HLP-03.
+Rede/multiplayer e replicação · persistência · criação de personagem e raças · Mago, Clérigo, Ladino, Monge · níveis 3+ · loot, XP de recompensa e contribuição (M1) · Cunning Action, familiar, Arma Espiritual · PvP e flag · magias além de Marca do Caçador e Golpe Enredante · objetos/caixotes destrutíveis · **Esconder (Hide) e Furtividade** · escalada/natação · **grappling, empurrar para abismo/morte instantânea, queda com dano de esmagamento ("crushing"), arremesso de poções, armas improvisadas, troca de armas em combate, coatings/toxinas compostas (no M0 só Dip em fogo/toxina simples; superfícies de toxina já existem na camada dinâmica)** · regras de nuvem/obscuridade do Vapor e Sangue como superfície de mapa (os tipos existem em `FSurfaceLayer`, sem símbolo no mapa) · condições fora de COND-01…11 e das removidas por HLP-03.

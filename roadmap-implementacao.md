@@ -1,8 +1,14 @@
 # Roadmap de Implementação — Baldubox
 
-> Derivado de `plano-rpg-sandbox-mmo.md`. Organiza o passo a passo em ordem de execução,
+> Derivado de `plano-rpg-sandbox-mmo.md` (v1.4). Organiza o passo a passo em ordem de execução,
 > começando pelo Sprint 0 (semanas 1–2 do M0) e seguindo até o beta.
 > Legenda: `[ ]` a fazer · `[~]` parcial · `[x]` concluído.
+>
+> **Norte do projeto (lições do Fractured Online):** Baldubox é parecido com o Fractured no
+> sandbox, mas diferente no que mais importa — **PvP consentido, classes claras, combate tático
+> e um evento central que dá sentido ao mundo**. Para não repetir a dispersão: **escopo pequeno,
+> PvE forte como porta de entrada, PvP de fronteira bem delimitado, operação estável e
+> comunicação pública desde o início** (`docs/licoes-fractured-online.md`).
 
 **Estado verificado em 22/12/2026**
 
@@ -15,7 +21,7 @@
 | Repositório | git inicializado; commit `8df3d1c` (docs, config e Git/LFS) |
 | Toolchain | VS 2026 Community + MSVC 14.52.37025 + Windows SDK 10.0.26100 + UBT (14.51 foi banido pelo UBT; VS atualizado em 22/12) |
 | CMake | 4.5.2 instalado em `C:\Program Files\CMake\bin` (22/12/2026) |
-| RulesCore | módulo UBT + lib CMake; 7 módulos, 48 testes verdes (23/12/2026) |
+| RulesCore | módulo UBT + lib CMake; 8 módulos, 61 testes verdes (23/12/2026) |
 
 ---
 
@@ -30,6 +36,19 @@
 - [ ] **Engine:** manter UE 5.9 (o plano pede 5.4+; tutoriais antigos podem ter APIs diferentes).
 - [x] **Fonte de verdade das regras:** `docs/m0-spec.md` (números fechados, v1.0) antes dos testes.
 - [ ] **git + Git LFS** desde o primeiro commit (assets binários da UE).
+- [ ] **Direção de produto travada (23/12/2026):** evento principal = guerra de castelos PvP por
+      guildas (ref. Lineage 2 / GW2 WvW) com ~7 castelos muito grandes; quando uma guilda domina
+      todos, o mundo reseta. Sandbox = construção de jogadores, extração de recursos e caça
+      (ref. Albion / New World) sustentando a guerra. Detalhes a fechar antes do M4 (plano §6.4).
+- [ ] **Ações fora/dentro de combate (BG3):** qualquer ação a qualquer momento fora de combate,
+      com bloqueio de 5 s (tempo relativo de 1 turno) entre usos; em combate, apenas no próprio
+      turno e limitado à economia de ações (plano §3.3; `docs/m0-spec.md` TIME-11).
+- [ ] **Mundo vivo e acessível (direção travada em 23/12/2026):** NPCs com rotinas complexas
+      (vendedores/serviços); castelo neutro administrado por NPC e, quando dominado por guilda,
+      administrado por jogadores; 1 hora de jogo = 20 min reais (1 dia = 8 h reais); missões **sem time-gate** ligadas a
+      ações reais no mundo (ex.: construir casa de fato); grind baixo e construção rápida; jogadores
+      também constroem castelos e cidades (mapa muito grande); dungeons, missões grandes e bosses
+      escalam pelo nº de jogadores na instância (plano §§3.9, 6.5–6.7, 7.7).
 
 ---
 
@@ -172,12 +191,39 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 
 ### Semanas 3–4 — Grid, movimento, linha de visão, cobertura e altura
 
-- [ ] `RulesCore`: coordenadas de grid, 8 direções, distância, custo de movimento/terreno difícil,
+- [x] `RulesCore`: coordenadas de grid, 8 direções, distância, custo de movimento/terreno difícil,
       consultas de LoS/cobertura/altura sobre um grid puro (`GridMap`).
-- [ ] Testes de grid (movimento, bordas, bloqueio, cobertura, altura).
-- [ ] UE: componente/ator de grid no mapa (visualização em debug), personagem com movimento por tiles,
+      Implementado `Grid.h/.cpp` (GRID-01…13): Chebyshev, 8 direções, custo 1/2 (diagonal sem cortar
+      canto, nível só por escada), Dijkstra de alcance + `FindPath`, LoS/cobertura por Bresenham
+      (exclui adjacentes ao atacante), altura ±2 (≥ 25 dm), alcance de arcos (12 + vantagem de altura,
+      desvantagem 3D > 12), ameaça/alvo próximo (`ResolveAdvantage` em `Dice`), superfícies
+      estáticas iniciais (fogo/água/gelo/graxa, save CD 12 via `RollCheck`, 1 teste/turno,
+      interação início de rodada) e fixture `BuildArenaMap()`/`ArenaSpawnInfo()`.
+- [x] Superfícies dinâmicas e combos elementais (GRID-11/GRID-14, COND-10/11, D-23): camada
+      dinâmica no estado do encontro (tipo + duração), água/sangue + raio → eletrificado (1d4 de
+      raio/turno, 2 turnos, componente ortogonal), frio → gelo, fogo sobre água → vapor, gelo + fogo
+      → água, inflamáveis + fogo → fogo, superfícies de veneno (Simples 1d4 … Verme Púrpura 1d10,
+      simples dippable), Dip em toxina simples (DIP-02/03). Implementado `FSurfaceLayer`
+      (`Surfaces.h/.cpp`) com `TurnStartForSurface`, `RollSurfaceTick` e `EDamageType` estendido
+      (frio/raio/veneno); `test_surfaces.cpp` (10 casos). Total: **86/86 testes verdes** sem UE.
+      Wiring UE: `FSurfaceLayer` vive no `ABalduboxGameMode` (estado do encontro, inicializado do
+      `FGridMap`), `ABalduboxGridCharacter` usa a camada em `FindPath`/`ComputeMovementCosts`/`StepCost`,
+      resolve entrada/início de turno (save/rolagem de tick no label + log) e `R` em combate simula nova
+      rodada (`AdvanceRoundEnd` + `AdvanceRoundStart`); `1`/`2`/`3` no tile sob o cursor aplicam
+      fogo/frio/raio e `0` reinicia as superfícies; `ABalduboxGridMapActor` desenha overlay das
+      superfícies dinâmicas diferentes das iniciais.
+- [x] Testes de grid (movimento, bordas, bloqueio, cobertura, altura): `test_grid.cpp` (9 casos) e
+      `test_arena.cpp` (4 casos: contagens 384/358/26, spawns, vetores de LoS/cobertura da §13).
+      Total: **61/61 testes verdes** sem UE; UBT recompilou `UnrealEditor-RulesCore.dll` (`Result: Succeeded`).
+- [x] UE: componente/ator de grid no mapa (visualização em debug), personagem com movimento por tiles,
       câmera isométrica com rotação e zoom (input).
-- [ ] Pré-visualização de alcance e caminho ao passar o mouse; linha de visão e cobertura desenhadas.
+      `ABalduboxGridMapActor` (arena 24×16 + `GridToWorld`/`WorldToGrid`/`PickGridCoord`, debug boxes),
+      `ABalduboxGridCharacter` (WASD/setas 8 direções e clique até o tile via `FindPath`/`SpendMovement`,
+      R reseta o movimento), `ABalduboxIsoCameraPawn` (ortográfica, Q/E giram 45°, roda do mouse zoom),
+      `ABalduboxGameMode` monta tudo no `/Engine/Maps/Entry` (`GlobalDefaultGameMode` no `DefaultEngine.ini`).
+- [x] Pré-visualização de alcance e caminho ao passar o mouse; linha de visão e cobertura desenhadas.
+      `ComputeMovementCosts` + `FindPath` + `QueryLine`/`HighGroundModifier` do RulesCore, com label de
+      cobertura, altura e custo; validação `-game -nullrhi` logou `Arena pronta: grid 24x16, personagem em (6,2)`.
 - [ ] Altura: +2 de dano por 3 m de queda; desvantagem em ataque à distância morro acima; cobertura +2/+5/total.
 
 **Aceite:** personagem anda no grid e vê/é visto corretamente com cobertura e altura.
@@ -197,7 +243,9 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 
 - [ ] Turn manager: iniciativa `d20 + mod. DES` (desempate por DES), rodadas, início/fim de turno
       (reset de ação/bônus/movimento, tick de condições e concentração).
-- [ ] Timer de turno (40 s, 60 s em solo), botão "Pronto", regra de timeout (2 turnos perdidos → Esquivar).
+- [ ] Timer de turno pela tabela TIME-01 (solo 60 s; 2–3: 40 s; 4–6: 30 s; 7–10: 20 s; 11–20: 15 s; 21–40: 10 s), botão "Pronto", regra de timeout TIME-03 (2 turnos perdidos sem Esquivar).
+- [ ] Tempo relativo de turno: 1 turno = 5 s (TIME-10), separado do timer real.
+- [ ] Ledger de recursos no `RulesCore`/runtime: toda mutação de ação, bônus, reação, movimento, espaços e cargas registra causa/regra/alvo/rodada/turno/seq (EXPL-04), inclusive expiração de recursos não usados no fim do turno.
 - [ ] Janela de reação de 5 s com prompt e auto-resposta configurável.
 - [ ] Guerreiro completo (níveis 1–2 do M0) e Ranger com pet Lobo: iniciativa própria, comandos
       com ação bônus (Atacar/Ajudar/Recuar), IA defensiva sem comando.
@@ -219,6 +267,9 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 ### Semana 10 — UI, câmera, dados 3D, arena e tuning
 
 - [ ] Hotbar com custo explícito (ação/bônus/reação), slots de magia/recurso, indicador de concentração com cancelar.
+- [ ] Painel de ações em modo leitura fora do turno (EXPL-02): tudo o que o personagem pode fazer, custos, bloqueios e motivos; prévia de gatilhos de reação.
+- [ ] Tooltip "Por que não posso usar isso?" (EXPL-03) + histórico de consumo/perda de recurso lendo o ledger (EXPL-04) e apontando para o `seq` do log (EXPL-05).
+- [ ] Painel de sugestões de jogada por classe/subclasse (EXPL-01), 1–3 recomendações determinísticas, com alvo/custo/efeito/regra; nunca executa sozinho e pode ser desligado.
 - [ ] Ícones de condições com duração; tooltip citando a regra (não só o número).
 - [ ] Frame do pet/familiar; log de combate completo e exportável.
 - [ ] Overlay de dados 3D no mundo; inspeção por hover; transição suave entre câmera de exploração e de combate.
@@ -244,15 +295,41 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 - [ ] Replicação de estado de turno/bolha para até 8 jogadores (reavaliar Iris x Replication Graph no 5.9).
 - [ ] Persistência assíncrona (Postgres + Redis) fora do tick de combate.
 - [ ] Serviço/back-end em Go + gRPC; login com EOS.
+- [ ] **Escalonamento de instâncias por `k`:** primeira versão para dungeon/boss (mesma regra dos
+      encontros — quantidade/ondas/elites, nunca CA/DC; solo viável; teto 40 jogadores).
 
-### M3 — Zona 1 e sandbox v1 (4–6 meses)
-- [ ] Vale de Aldevar com World Partition e Data Layers; zonas independentes de 64 jogadores.
+### M3 — Zona 1 aberta, 40 jogadores, sandbox v1 (4–6 meses)
+
+- [ ] **Mundo aberto contínuo**: um mapa **muito grande**, sem carregamento entre zones (estilo WoW); World Partition e Data Layers aplicados ao mundo aberto; dimensionado para os ~7 castelos, fronteiras e espaços para cidades/castelos de jogadores.
+- [ ] Vale de Aldevar com World Partition e Data Layers; zonas independentes de até 40 jogadores.
 - [ ] Economia: fontes e sumidouros, leilão local, caravanas físicas, telemetria de inflação.
 - [ ] Craft (5 profissões, 3 tiers), moradia (lotes, módulos, imposto, permissões).
+- [ ] **Extração de recursos e caça:** nós por bioma (madeira, pedra, minério, ervas), tiers de
+      ferramenta, caça por bioma com couro/carne/componentes, respawn/cooldown por área.
+- [ ] **Construção de jogadores v1:** bases, oficinas, fortificações e estruturas de cerco em
+      lotes de cidade (seguros) e fronteira (atacáveis), permissões e limpeza no reset; construção ativa e curta (minutos após os materiais, sem timers longos).
+- [ ] **Tempo do jogo:** relógio do servidor com **1 hora de jogo = 20 min reais** (1 dia = 8 h reais; relógio 3× mais rápido que o real), ciclo dia/noite e estações compartilhados por todos.
+- [ ] **NPCs com rotinas complexas:** agenda diária (trabalho, comércio, descanso, sono), deslocamento real pelo mapa, reação a eventos do mundo, persistência offline; simulação agregada/LOD longe do jogador. Serviços essenciais (vendedores, craft, banco, templo) via NPCs.
+- [ ] **Missões sem time-gate ligadas ao mundo real:** cadeia âncora "ajudar a construir a casa" (extrair/entregar materiais + participar → casa aparece no mapa e a rotina do NPC muda); proibido cooldown/espera por timer ou dia de jogo.
+- [ ] **Acessibilidade e baixo grind:** calibrar coleta/craft/loot/recompensas para solo e grupos pequenos; sem objetivos repetitivos de grind; tudo alcançável por poucos jogadores.
 - [ ] Save/persistência de mundo; eventos de mundo com aviso prévio.
+- [ ] Zonas de PvP designadas (frentes/frontiers, como frontiers de Albion); PvP flag por zona.
+- [ ] Combate tático por turnos no mapa aberto, grid 1,5m visível a todas; regras BG3 (shove/jump consomem ação bônus, altura/dano, etc.).
+- [ ] Instâncias de batalha/dungeon limitadas a 40 jogadores para PvP/encounters maiores, com **escalonamento por número de jogadores** em dungeons, missões grandes e bosses (plano §3.9).
+- [ ] **Systemos de sobrevivência leves**: moodlets (fome, sede, sono, ferimentos) que afetam atributos e decisões de combate, sem substituir o core BG3; animações focadas em ações de sobrevivência (bandagens, comer, beber).
+- [ ] **Ações fora/dentro de combate (TIME-11):** fora de combate, qualquer ação disponível a qualquer momento com bloqueio de 5 s por uso; em combate, uso restrito ao próprio turno e à economia de ações (ação/bônus/reação/movimento). Se o combate abrir durante o bloqueio, ele é ignorado.
 
-### M4 — Facções, PvP e social (4–6 meses)
+### M4 — Facções, guerra de castelos, PvP e social (4–6 meses)
 - [ ] 3 facções + neutros, território, guerra com janela agendada, PvP por flag em zona de fronteira.
+- [ ] **Guerra de castelos (evento principal):** ~7 castelos muito grandes em zonas de PvP,
+      propriedade por guilda, cerco em janela agendada, benefícios de posse (renda, respawn, rotas)
+      e dependência de suprimentos/construções produzidos pelo sandbox.
+- [ ] **Administração NPC → jogadores:** castelo neutro é administrado por NPCs (serviços, vendedores, guarda); ao ser dominado por uma guilda, a administração passa aos jogadores da guilda; no reset volta a NPC.
+- [ ] **Castelos e cidades construídos por jogadores:** construção modular e administração integral pelos jogadores (serviços, impostos, permissões, defesa), em áreas de fronteira/território; limpeza no reset.
+- [ ] **Vitória e reset do mundo:** uma guilda dominando todos os castelos encerra o ciclo; castelos
+      voltam a neutros (administração NPC), território/construções de fronteira são limpos e o ranking/histórico é preservado.
+- [ ] Fechar e documentar pontos em aberto (plano §6.4): nº exato de castelos, duração do ciclo,
+      alianças entre guildas, escopo do reset e teto de jogadores por cerco (revisar o limite de 40).
 - [ ] Crime, notoriedade, prisão, itens roubados, reputação por facção/cidade.
 - [ ] Chat por canais, grupo/raid, guilda, amigos, correio, LFG, mapa, lista de eventos.
 
@@ -260,6 +337,8 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 - [ ] Telemetria e balanceamento; acessibilidade (remapeamento, escala de UI, daltônico, auto-resposta).
 - [ ] Revisão jurídica: só SRD 5.1 (CC-BY 4.0) com atribuição, sem marcas registradas.
 - [ ] Hardening, anti-cheat (EAC opcional), operação em VPS.
+- [ ] Segurança operacional: admin com menor privilégio + 2FA, auditoria de comandos destrutivos, teste de restauração de backup, rollback por entidade e runbook público de incidente/rollback.
+- [ ] Teste de griefing em zona de fronteira/cerco e revisão da regra de PvP antes do beta (ver `docs/licoes-fractured-online.md`).
 
 ---
 
@@ -276,6 +355,27 @@ Critério geral do M0: **"você joga 20 minutos e quer jogar mais 20."**
 - **Monolito x modular no editor:** funções/classes do `RulesCore` usadas por outros módulos precisam de `RULESCORE_API`.
 - **`RulesCore` compila em dois lugares** (CMake e UBT): ao adicionar um `.cpp` puro, incluir no `CMakeLists.txt`;
   arquivos de teste moram só em `Tests/RulesCore/`.
+- **Guerra de castelos é o evento principal, mas é M4+:** não puxar castelos, construção livre ou
+  extração para o M0/M1; o M0 continua focado no loop de combate de 20 minutos. O design de servidor
+  para cercos grandes (teto de 40 por instância) precisa ser resolvido antes do M4.
+- **Regra de ações (TIME-11):** a mesma ação/habilidade tem validação diferente conforme o estado —
+  fora de combate só checa disponibilidade + bloqueio de 5 s; em combate checa turno + economia de
+  ações (ACT-01). O bloqueio de 5 s é tempo real do servidor e nunca vira recurso de turno.
+- **Tempo do mundo x tempo de turno:** o relógio do mundo (1 hora de jogo = 20 min reais; 1 dia = 8 h reais) é do servidor e
+  compartilhado; não confundir com o tempo relativo de turno (5 s) nem com timers reais de combate.
+  Nenhuma quest pode depender do relógio para avançar (sem time-gate).
+- **NPCs e mundo vivo (M3+):** rotinas de NPC e simulação de mundo não entram no M0/M1; no M3 usar
+  agenda/estado + LOD/agregação longe do jogador. Estado de missão e de castelo é do servidor;
+  administração muda de NPC para jogadores quando a guilda domina o castelo.
+- **Escalonamento de instâncias:** mesma filosofia do orçamento de encontros — `k` congelado na
+  abertura, nunca escalar CA/DC, solo sempre viável, loot por contribuição; vale para dungeons,
+  missões grandes e bosses.
+- **Operação/segurança (lições do Fractured Online):** estado do mundo só no servidor; contas
+  admin separadas com menor privilégio + 2FA; backups com restauração testada; rollback por
+  entidade; livro-razão de economia/dupes; runbook público de incidente. Não deixar isso só
+  para o M5.
+- **População pequena:** um mundo/shard no lançamento; não dividir a comunidade em servidores
+  antes de massa crítica; NPCs e castelos neutros funcionais sustentam o mundo com 1–4 pessoas.
 
 ---
 
